@@ -19,6 +19,196 @@ const planetColors: Record<string, string> = {
   neptune: '#2865ff',
 }
 
+function makeCanvas(width: number, height: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Unable to create a 2D canvas context for Earth textures.')
+  return { canvas, context }
+}
+
+function createEarthTextures() {
+  const width = 1024
+  const height = 512
+  const { canvas: surfaceCanvas, context: surface } = makeCanvas(width, height)
+  const { canvas: heightCanvas, context: heightContext } = makeCanvas(width, height)
+  const ocean = surface.createLinearGradient(0, 0, 0, height)
+  ocean.addColorStop(0, '#0c3465')
+  ocean.addColorStop(0.52, '#12618a')
+  ocean.addColorStop(1, '#071d42')
+  surface.fillStyle = ocean
+  surface.fillRect(0, 0, width, height)
+  heightContext.fillStyle = '#14232a'
+  heightContext.fillRect(0, 0, width, height)
+
+  const continents = [
+    [[0.035, 0.23], [0.07, 0.16], [0.13, 0.12], [0.18, 0.16], [0.2, 0.22], [0.27, 0.24], [0.29, 0.3], [0.25, 0.35], [0.23, 0.43], [0.19, 0.47], [0.17, 0.55], [0.12, 0.52], [0.1, 0.45], [0.06, 0.4], [0.04, 0.32]],
+    [[0.21, 0.46], [0.27, 0.48], [0.3, 0.54], [0.29, 0.62], [0.27, 0.69], [0.26, 0.76], [0.23, 0.84], [0.2, 0.79], [0.19, 0.7], [0.17, 0.62], [0.18, 0.53]],
+    [[0.39, 0.18], [0.45, 0.13], [0.53, 0.15], [0.58, 0.12], [0.66, 0.15], [0.72, 0.13], [0.78, 0.19], [0.85, 0.18], [0.92, 0.24], [0.9, 0.31], [0.83, 0.33], [0.8, 0.4], [0.75, 0.42], [0.7, 0.38], [0.65, 0.43], [0.6, 0.39], [0.55, 0.44], [0.5, 0.39], [0.45, 0.36], [0.41, 0.29]],
+    [[0.44, 0.37], [0.5, 0.39], [0.54, 0.47], [0.53, 0.56], [0.51, 0.65], [0.49, 0.73], [0.46, 0.78], [0.43, 0.7], [0.42, 0.61], [0.4, 0.52], [0.41, 0.43]],
+    [[0.84, 0.65], [0.89, 0.64], [0.93, 0.69], [0.92, 0.75], [0.87, 0.78], [0.83, 0.74]],
+    [[0.27, 0.1], [0.3, 0.06], [0.33, 0.09], [0.34, 0.15], [0.31, 0.21], [0.28, 0.17]],
+    [[0, 0.9], [0.08, 0.89], [0.17, 0.92], [0.29, 0.9], [0.39, 0.93], [0.52, 0.9], [0.64, 0.92], [0.78, 0.89], [0.9, 0.92], [1, 0.9], [1, 1], [0, 1]],
+  ]
+
+  let seed = 41
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+
+  continents.forEach((points, index) => {
+    const trace = (context: CanvasRenderingContext2D) => {
+      context.beginPath()
+      points.forEach(([x, y], pointIndex) => {
+        const px = x * width
+        const py = y * height
+        if (pointIndex === 0) context.moveTo(px, py)
+        else context.lineTo(px, py)
+      })
+      context.closePath()
+    }
+
+    trace(surface)
+    surface.save()
+    surface.clip()
+    const land = surface.createLinearGradient(0, index * 45, width * 0.3, height)
+    land.addColorStop(0, index === 6 ? '#e7eee8' : '#568952')
+    land.addColorStop(0.48, index === 6 ? '#b9d1d8' : '#9b9a64')
+    land.addColorStop(1, index === 6 ? '#f0f3e8' : '#4b7950')
+    surface.fillStyle = land
+    surface.fillRect(0, 0, width, height)
+    for (let i = 0; i < (index === 6 ? 80 : 360); i++) {
+      surface.fillStyle = random() > 0.72 ? 'rgba(190, 166, 105, 0.3)' : 'rgba(28, 83, 52, 0.24)'
+      surface.beginPath()
+      surface.ellipse(random() * width, random() * height, 3 + random() * 18, 2 + random() * 9, random(), 0, Math.PI * 2)
+      surface.fill()
+    }
+    surface.restore()
+    trace(surface)
+    surface.strokeStyle = '#b7c882'
+    surface.lineWidth = 2
+    surface.stroke()
+
+    trace(heightContext)
+    heightContext.fillStyle = '#b0b0a0'
+    heightContext.fill()
+    heightContext.strokeStyle = '#ded8bd'
+    heightContext.lineWidth = 2
+    heightContext.stroke()
+  })
+
+  const cloudResult = makeCanvas(width, height)
+  let cloudSeed = 127
+  const cloudRandom = () => {
+    cloudSeed = (cloudSeed * 1664525 + 1013904223) >>> 0
+    return cloudSeed / 4294967296
+  }
+  for (let i = 0; i < 150; i++) {
+    const x = cloudRandom() * width
+    const y = cloudRandom() * height
+    const length = 12 + cloudRandom() * 80
+    cloudResult.context.beginPath()
+    cloudResult.context.moveTo(x, y)
+    cloudResult.context.bezierCurveTo(
+      x + length * 0.25, y - 10 + cloudRandom() * 20,
+      x + length * 0.7, y - 8 + cloudRandom() * 16,
+      x + length, y - 4 + cloudRandom() * 8,
+    )
+    cloudResult.context.strokeStyle = `rgba(235, 246, 255, ${0.08 + cloudRandom() * 0.16})`
+    cloudResult.context.lineWidth = 1 + cloudRandom() * 4
+    cloudResult.context.lineCap = 'round'
+    cloudResult.context.stroke()
+  }
+
+  const map = new THREE.CanvasTexture(surfaceCanvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  map.wrapS = THREE.RepeatWrapping
+  map.anisotropy = 4
+  const bump = new THREE.CanvasTexture(heightCanvas)
+  bump.wrapS = THREE.RepeatWrapping
+  bump.anisotropy = 4
+  const clouds = new THREE.CanvasTexture(cloudResult.canvas)
+  clouds.colorSpace = THREE.SRGBColorSpace
+  clouds.wrapS = THREE.RepeatWrapping
+  clouds.anisotropy = 4
+  return { map, bump, clouds }
+}
+
+let sharedEarthTextures: ReturnType<typeof createEarthTextures> | null = null
+function getEarthTextures() {
+  sharedEarthTextures ??= createEarthTextures()
+  return sharedEarthTextures
+}
+
+function EarthMaterial() {
+  const textures = useMemo(getEarthTextures, [])
+  return (
+    <meshStandardMaterial
+      map={textures.map}
+      emissive="#ffffff"
+      emissiveMap={textures.map}
+      emissiveIntensity={0.5}
+      bumpMap={textures.bump}
+      bumpScale={0.025}
+      roughness={0.92}
+      metalness={0}
+    />
+  )
+}
+
+function EarthCloudLayer({ radius }: { radius: number }) {
+  const mesh = useRef<THREE.Mesh>(null)
+  const textures = useMemo(getEarthTextures, [])
+  useFrame((_, delta) => {
+    if (mesh.current) mesh.current.rotation.y += delta * 0.045
+  })
+  return (
+    <mesh ref={mesh} raycast={() => null}>
+      <sphereGeometry args={[radius, 64, 64]} />
+      <meshBasicMaterial map={textures.clouds} color="#eaf4ff" transparent opacity={0.5} depthWrite={false} />
+    </mesh>
+  )
+}
+
+function EarthAtmosphere({ radius }: { radius: number }) {
+  return (
+    <mesh raycast={() => null}>
+      <sphereGeometry args={[radius, 48, 48]} />
+      <shaderMaterial
+        transparent
+        depthWrite={false}
+        side={THREE.BackSide}
+        blending={THREE.AdditiveBlending}
+        vertexShader="varying vec3 vNormal; void main() { vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+        fragmentShader="varying vec3 vNormal; void main() { float glow = pow(max(0.0, 0.72 - dot(normalize(vNormal), vec3(0.0, 0.0, 1.0))), 3.0); gl_FragColor = vec4(0.18, 0.55, 1.0, glow * 0.75); }"
+      />
+    </mesh>
+  )
+}
+
+function ISSModel() {
+  return (
+    <group>
+      <mesh>
+        <boxGeometry args={[0.07, 0.035, 0.035]} />
+        <meshStandardMaterial color="#dce4ec" metalness={0.55} roughness={0.36} />
+      </mesh>
+      <mesh rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.008, 0.008, 0.19, 8]} />
+        <meshStandardMaterial color="#b5c3d0" metalness={0.6} roughness={0.35} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.065, 0, 0]}>
+          <boxGeometry args={[0.05, 0.006, 0.038]} />
+          <meshStandardMaterial color="#4d82bc" emissive="#17375f" emissiveIntensity={0.5} metalness={0.25} roughness={0.45} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
 function CameraRig() {
   const { camera } = useThree()
   const controls = useRef<any>(null)
@@ -185,7 +375,7 @@ function ObjectSphere({ item }: { item: UniverseObject }) {
 
   useFrame((state, delta) => {
     if (mesh.current) {
-      mesh.current.rotation.y += delta * (item.type === 'star' ? 0.08 : 0.18)
+      mesh.current.rotation.y += delta * (item.type === 'star' ? 0.08 : item.id === 'earth' ? 0.035 : 0.18)
       const pulse = selected ? 1.12 + Math.sin(state.clock.elapsedTime * 3) * 0.05 : 1
       mesh.current.scale.lerp(new THREE.Vector3(pulse, pulse, pulse), 0.12)
     }
@@ -205,10 +395,14 @@ function ObjectSphere({ item }: { item: UniverseObject }) {
         onPointerEnter={(event) => { event.stopPropagation(); setHovered(true); setHoveredStore(item.id); document.body.style.cursor = 'pointer' }}
         onPointerLeave={() => { setHovered(false); setHoveredStore(null); document.body.style.cursor = 'default' }}
       >
-        <sphereGeometry args={[radius, item.type === 'star' ? 24 : 32, item.type === 'star' ? 24 : 32]} />
+        <sphereGeometry args={[radius, item.id === 'earth' ? 64 : item.type === 'star' ? 24 : 32, item.id === 'earth' ? 64 : item.type === 'star' ? 24 : 32]} />
         {item.type === 'star'
           ? <meshBasicMaterial color={color} />
-          : <meshStandardMaterial
+          : item.id === 'earth'
+            ? <EarthMaterial />
+            : item.type === 'spacecraft'
+              ? <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+              : <meshStandardMaterial
               color={color}
               roughness={0.72}
               metalness={0.05}
@@ -216,16 +410,13 @@ function ObjectSphere({ item }: { item: UniverseObject }) {
               emissiveIntensity={selected ? 0.38 : item.type === 'planet' ? 0.2 : 0}
             />}
       </mesh>
+      {item.id === 'earth' && <EarthCloudLayer radius={radius * 1.012} />}
+      {item.id === 'earth' && <EarthAtmosphere radius={radius * 1.12} />}
+      {item.type === 'spacecraft' && <ISSModel />}
       {item.id === 'saturn' && (
         <mesh rotation={[Math.PI / 2.35, 0, 0]}>
           <ringGeometry args={[radius * 1.25, radius * 2, 64]} />
           <meshStandardMaterial color="#d9c18b" side={THREE.DoubleSide} transparent opacity={0.72} roughness={0.8} />
-        </mesh>
-      )}
-      {item.id === 'earth' && (
-        <mesh>
-          <sphereGeometry args={[radius * 1.025, 24, 24]} />
-          <meshBasicMaterial color="#69aeff" transparent opacity={0.12} wireframe />
         </mesh>
       )}
       {item.type === 'star' && (
@@ -240,11 +431,41 @@ function ObjectSphere({ item }: { item: UniverseObject }) {
   )
 }
 
+function OrbitalObject({ item }: { item: UniverseObject }) {
+  const orbitalGroup = useRef<THREE.Group>(null)
+  const parent = catalogue.find((body) => body.id === item.orbit?.parentBody)
+  useFrame((_, delta) => {
+    if (parent && item.orbit && orbitalGroup.current) orbitalGroup.current.rotation.y += delta * 0.35
+  })
+
+  if (!parent || !item.orbit) return <ObjectSphere item={item} />
+
+  const localItem: UniverseObject = {
+    ...item,
+    position: {
+      x: item.position.x - parent.position.x,
+      y: item.position.y - parent.position.y,
+      z: item.position.z - parent.position.z,
+    },
+  }
+  const inclination = THREE.MathUtils.degToRad(item.orbit.inclination)
+
+  return (
+    <group
+      ref={orbitalGroup}
+      position={[parent.position.x, parent.position.y, parent.position.z]}
+      rotation={[inclination, 0, 0]}
+    >
+      <ObjectSphere item={localItem} />
+    </group>
+  )
+}
+
 function SolarSystem() {
   const showOrbits = useUniverseStore((state) => state.showOrbits)
   const activeFilters = useUniverseStore((state) => state.activeFilters)
   const solarObjects = catalogue.filter((item) =>
-    ['sun', 'planet', 'moon', 'dwarfPlanet'].includes(item.type),
+    ['sun', 'planet', 'moon', 'spacecraft', 'dwarfPlanet'].includes(item.type),
   )
   const visibleObjects = activeFilters.length
     ? solarObjects.filter((item) => activeFilters.includes(item.type))
@@ -255,16 +476,22 @@ function SolarSystem() {
       {showOrbits && catalogue
         .filter((item) => item.type === 'planet' || item.type === 'dwarfPlanet')
         .map((item) => <OrbitRing key={item.id} radius={item.orbit?.semiMajorAxis ?? 0} />)}
-      {showOrbits && catalogue.filter((item) => item.type === 'moon').map((item) => {
+      {showOrbits && catalogue.filter((item) => item.type === 'moon' || item.type === 'spacecraft').map((item) => {
         const parent = catalogue.find((body) => body.id === item.orbit?.parentBody)
         if (!parent || !item.orbit) return null
         return (
-          <group key={item.id} position={[parent.position.x, parent.position.y, parent.position.z]}>
+          <group
+            key={item.id}
+            position={[parent.position.x, parent.position.y, parent.position.z]}
+            rotation={[THREE.MathUtils.degToRad(item.orbit.inclination), 0, 0]}
+          >
             <OrbitRing radius={item.orbit.semiMajorAxis} color="#78879c" />
           </group>
         )
       })}
-      {visibleObjects.map((item) => <ObjectSphere key={item.id} item={item} />)}
+      {visibleObjects.map((item) => item.type === 'spacecraft'
+        ? <OrbitalObject key={item.id} item={item} />
+        : <ObjectSphere key={item.id} item={item} />)}
     </>
   )
 }

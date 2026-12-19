@@ -14,6 +14,7 @@ const typeNames: Record<ObjectType, string> = {
   dwarfPlanet: 'Dwarf planet',
   constellation: 'Constellation',
   exoplanet: 'Exoplanet',
+  spacecraft: 'Spacecraft',
   asteroid: 'Asteroid',
   comet: 'Comet',
 }
@@ -136,7 +137,7 @@ export default function App() {
   const panCamera = useUniverseStore((state) => state.panCamera)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  const filters: ObjectType[] = ['planet', 'moon', 'star', 'constellation', 'exoplanet', 'dwarfPlanet']
+  const filters: ObjectType[] = ['planet', 'moon', 'spacecraft', 'star', 'constellation', 'exoplanet', 'dwarfPlanet']
   const cameraPresets: { id: CameraPreset; label: string }[] = [
     { id: 'perspective', label: '3D View' },
     { id: 'top', label: 'Top' },

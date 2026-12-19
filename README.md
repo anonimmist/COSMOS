@@ -68,6 +68,8 @@ const item: UniverseObject = {
 ## Features
 
 - 3D Solar System with the Sun, eight planets, selected natural moons, and Pluto
+- Earth with procedural continents, surface relief, moving cloud cover, and an atmospheric glow
+- The International Space Station in an animated, schematic Earth orbit
 - Planetary and moon orbits, object labels, visual/realistic scale toggle, and selection highlight
 - Smooth camera transitions to selected objects
 - Mouse, keyboard, and touch camera controls

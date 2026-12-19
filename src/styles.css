@@ -54,6 +54,7 @@ button { color: inherit; }
 .result-dot.constellation, .filter-dot.constellation { background: #7cc4ff; }
 .result-dot.exoplanet, .filter-dot.exoplanet { background: #be84ff; }
 .result-dot.dwarfPlanet, .filter-dot.dwarfPlanet { background: #b89b7b; }
+.result-dot.spacecraft, .filter-dot.spacecraft { background: #dce5f2; }
 
 .filter-button { justify-self: end; height: 44px; border: 1px solid #ffffff12; border-radius: 22px; background: #0b1020cc; display: flex; align-items: center; gap: 8px; padding: 0 14px; cursor: pointer; backdrop-filter: blur(16px); }
 .filter-button svg { width: 18px; fill: #aab6c9; }
