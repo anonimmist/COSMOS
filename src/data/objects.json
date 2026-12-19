@@ -118,7 +118,7 @@
     "temperature": "Varies across sunlit and shaded surfaces",
     "discoveredYear": null,
     "imageUrl": null,
-    "facts": ["The first ISS module launched in 1998.", "The station travels at about 28,000 km/h and completes roughly 16 orbits per day.", "Its orbit and size are exaggerated in this visualization so the station is visible."],
+    "facts": ["The first ISS module launched in 1998.", "The station travels at about 28,000 km/h and completes roughly 16 orbits per day.", "Its orbit and size are exaggerated in this visualization so the station is visible.", "The station's motion is slowed in this visualization; a real orbit takes about 90 minutes."],
     "sources": ["NASA — International Space Station"],
     "position": { "x": 9.25, "y": 0, "z": 0 },
     "orbit": { "parentBody": "earth", "semiMajorAxis": 0.85, "eccentricity": 0.001, "inclination": 51.6 },

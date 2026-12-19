@@ -144,6 +144,42 @@ function MoonPreview() {
   )
 }
 
+function ISSPreview() {
+  return (
+    <div className="object-illustration iss-preview" role="img" aria-label="Illustration of the International Space Station and its solar arrays">
+      <svg viewBox="0 0 300 140" aria-hidden="true">
+        <defs>
+          <linearGradient id="iss-panels" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#3979ad" />
+            <stop offset="1" stopColor="#102d56" />
+          </linearGradient>
+          <linearGradient id="iss-module" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#f4f4ed" />
+            <stop offset="1" stopColor="#8c9aa8" />
+          </linearGradient>
+        </defs>
+        <g stroke="#90bce0" strokeWidth="1">
+          <rect x="20" y="35" width="79" height="70" rx="2" fill="url(#iss-panels)" />
+          <rect x="201" y="35" width="79" height="70" rx="2" fill="url(#iss-panels)" />
+          {[36, 52, 68, 84].map((x) => <path key={`left-${x}`} d={`M${x} 35v70`} />)}
+          {[217, 233, 249, 265].map((x) => <path key={`right-${x}`} d={`M${x} 35v70`} />)}
+          {[52, 70, 88].map((y) => <path key={`row-left-${y}`} d={`M20 ${y}h79`} />)}
+          {[52, 70, 88].map((y) => <path key={`row-right-${y}`} d={`M201 ${y}h79`} />)}
+        </g>
+        <path d="M92 70h116" stroke="#c6d0d9" strokeWidth="5" />
+        <path d="M105 64h90M105 76h90" stroke="#8b9aa8" strokeWidth="1.5" />
+        <rect x="119" y="52" width="59" height="36" rx="16" fill="url(#iss-module)" stroke="#e9eef2" />
+        <rect x="138" y="46" width="21" height="48" rx="9" fill="#d7dee4" stroke="#f4f6f7" />
+        <rect x="174" y="58" width="26" height="24" rx="8" fill="#b9c5cf" stroke="#edf0f2" />
+        <path d="M150 46V30m-7 0h14M148 94v13m-8 0h16" stroke="#d7dfe5" strokeWidth="2" />
+        <path d="M124 97h50m-43 4h36" stroke="#c8d3dd" strokeWidth="2" />
+        <circle cx="109" cy="70" r="5" fill="#d7e0e6" stroke="#f5f7f8" />
+        <circle cx="195" cy="70" r="5" fill="#d7e0e6" stroke="#f5f7f8" />
+      </svg>
+    </div>
+  )
+}
+
 function InfoPanel() {
   const selectedId = useUniverseStore((state) => state.selectedId)
   const selectObject = useUniverseStore((state) => state.selectObject)
@@ -172,6 +208,8 @@ function InfoPanel() {
           ? <EarthPreview />
           : item.id === 'moon'
             ? <MoonPreview />
+            : item.id === 'iss'
+              ? <ISSPreview />
         : <div className="object-illustration" style={{ '--object-color': item.color ?? '#7da7ff' } as React.CSSProperties}>
             <span />
           </div>}

@@ -268,22 +268,44 @@ function ISSModel() {
   return (
     <group>
       <mesh>
-        <boxGeometry args={[0.07, 0.035, 0.035]} />
-        <meshStandardMaterial color="#dce4ec" metalness={0.55} roughness={0.36} />
+        <boxGeometry args={[0.24, 0.008, 0.008]} />
+        <meshStandardMaterial color="#aebbc8" metalness={0.65} roughness={0.38} />
       </mesh>
-      <mesh rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.008, 0.008, 0.19, 8]} />
-        <meshStandardMaterial color="#b5c3d0" metalness={0.6} roughness={0.35} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 0.065, 0, 0]}>
-          <boxGeometry args={[0.05, 0.006, 0.038]} />
-          <meshStandardMaterial color="#4d82bc" emissive="#17375f" emissiveIntensity={0.5} metalness={0.25} roughness={0.45} />
+      {[-0.055, 0, 0.055].map((x, index) => (
+        <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[index === 1 ? 0.014 : 0.011, index === 1 ? 0.014 : 0.011, 0.045, 10]} />
+          <meshStandardMaterial color={index === 1 ? '#e5e9ec' : '#c8d1d8'} metalness={0.45} roughness={0.42} />
         </mesh>
       ))}
+      {[-1, 1].map((side) => (
+        <group key={side} position={[0, 0, side * 0.09]}>
+          <mesh>
+            <boxGeometry args={[0.12, 0.004, 0.065]} />
+            <meshStandardMaterial color="#24558a" emissive="#142c4c" emissiveIntensity={0.25} metalness={0.2} roughness={0.55} />
+          </mesh>
+          {[-0.04, -0.013, 0.013, 0.04].map((x) => (
+            <mesh key={`solar-cell-${x}`} position={[x, 0.0025, 0]}>
+              <boxGeometry args={[0.0015, 0.001, 0.063]} />
+              <meshBasicMaterial color="#8bbbe5" />
+            </mesh>
+          ))}
+          {[-0.016, 0.016].map((z) => (
+            <mesh key={`solar-row-${z}`} position={[0, 0.0025, z]}>
+              <boxGeometry args={[0.118, 0.001, 0.0015]} />
+              <meshBasicMaterial color="#6e9dc9" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      <mesh position={[0, 0.026, 0]} rotation={[0, 0, -0.55]}>
+        <cylinderGeometry args={[0.0025, 0.0025, 0.055, 6]} />
+        <meshStandardMaterial color="#d4d9dd" metalness={0.6} roughness={0.36} />
+      </mesh>
     </group>
   )
 }
+
+const ISS_ORBIT_ANGULAR_SPEED = 0.08
 
 function CameraRig() {
   const { camera } = useThree()
@@ -446,7 +468,11 @@ function ObjectSphere({ item }: { item: UniverseObject }) {
   const selected = selectedId === item.id
   const isHovered = hovered || hoveredId === item.id
   const baseRadius = item.radiusVisual ?? 0.25
-  const radius = realisticScale && item.type === 'planet' ? Math.max(baseRadius * 0.28, 0.12) : baseRadius
+  const radius = item.type === 'spacecraft'
+    ? Math.max(baseRadius, 0.13)
+    : realisticScale && item.type === 'planet'
+      ? Math.max(baseRadius * 0.28, 0.12)
+      : baseRadius
   const color = planetColors[item.id] ?? item.color ?? '#ffffff'
 
   useFrame((state, delta) => {
@@ -490,7 +516,7 @@ function ObjectSphere({ item }: { item: UniverseObject }) {
       </mesh>
       {item.id === 'earth' && <EarthCloudLayer radius={radius * 1.012} />}
       {item.id === 'earth' && <EarthAtmosphere radius={radius * 1.12} />}
-      {item.type === 'spacecraft' && <ISSModel />}
+      {item.type === 'spacecraft' && <group scale={1.5}><ISSModel /></group>}
       {item.id === 'saturn' && (
         <mesh rotation={[Math.PI / 2.35, 0, 0]}>
           <ringGeometry args={[radius * 1.25, radius * 2, 64]} />
@@ -500,7 +526,7 @@ function ObjectSphere({ item }: { item: UniverseObject }) {
       {item.type === 'star' && (
         <pointLight color={item.color ?? '#ffffff'} intensity={item.id === 'sun' ? 4 : 0.12} distance={item.id === 'sun' ? 70 : 5} />
       )}
-      {showLabels && (isHovered || selected) && (
+      {showLabels && ((!selected && isHovered) || (selected && item.type !== 'spacecraft')) && (
         <Html position={[0, radius + 0.55, 0]} center distanceFactor={18} style={{ pointerEvents: 'none' }}>
           <div className="object-label">{item.name}</div>
         </Html>
@@ -513,7 +539,7 @@ function OrbitalObject({ item }: { item: UniverseObject }) {
   const orbitalGroup = useRef<THREE.Group>(null)
   const parent = catalogue.find((body) => body.id === item.orbit?.parentBody)
   useFrame((_, delta) => {
-    if (parent && item.orbit && orbitalGroup.current) orbitalGroup.current.rotation.y += delta * 0.35
+    if (parent && item.orbit && orbitalGroup.current) orbitalGroup.current.rotation.y += delta * ISS_ORBIT_ANGULAR_SPEED
   })
 
   if (!parent || !item.orbit) return <ObjectSphere item={item} />
