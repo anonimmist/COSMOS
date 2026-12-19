@@ -39,14 +39,16 @@ npm run preview
 
 The Solar System catalogue is stored in `src/data/objects.json` and `src/data/moons.json`. Object records follow the `UniverseObject` interface in `src/types/object.ts`.
 
+The Earth's coastline texture uses simplified Natural Earth 1:50m physical land polygons, including islands and Antarctic land. Natural Earth data is public domain; source data is available from the [Natural Earth Vector repository](https://github.com/nvkelso/natural-earth-vector).
+
 The 88 constellation names and star-line coordinates are stored locally in `src/data/constellations.json`. They are derived from D3-Celestial's `constellations.json` and `constellations.lines.json` data. D3-Celestial is distributed under the 3-Clause BSD license, reproduced in `src/data/CONSTELLATION-DATA-LICENSE.txt`; the upstream source is [its repository](https://github.com/ofrohn/d3-celestial).
 
 ## Features
 
 - 3D Solar System with the Sun, eight planets, selected natural moons, and Pluto
-- Earth with procedural continents, surface relief, moving cloud cover, and an atmospheric glow
+- Earth with detailed Natural Earth coastlines, island groups, polar ice, surface relief, moving clouds, and an atmospheric glow
 - The International Space Station in an animated, schematic Earth orbit
-- A nighttime city-park and street scene with unconnected stars, all 88 IAU constellations, and a searchable field guide
+- A nighttime city-park and street scene with all 88 IAU constellations, unconnected sky stars, connected notebook charts, and a 15-minute sky sweep
 - Planetary and moon orbits, object labels, visual/realistic scale toggle, and selection highlight
 - Smooth camera transitions to selected objects
 - Mouse, keyboard, and touch camera controls

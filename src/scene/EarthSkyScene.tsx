@@ -1,11 +1,13 @@
 import { Html } from '@react-three/drei'
-import { useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { constellationFeatures, constellationObjectId } from '../data/constellationCatalog'
 import { useUniverseStore } from '../store/useUniverseStore'
 
 const EYE_HEIGHT = 1.7
 const SKY_RADIUS = 88
+const STAR_SWEEP_SECONDS = 15 * 60
 
 function skyPoint([longitude, latitude]: number[], radius = SKY_RADIUS) {
   const rightAscension = THREE.MathUtils.degToRad((longitude + 360) % 360)
@@ -31,8 +33,14 @@ function NightSky() {
 }
 
 function ConstellationSky() {
+  const skyRef = useRef<THREE.Group>(null)
   const selectedId = useUniverseStore((state) => state.selectedId)
   const showLabels = useUniverseStore((state) => state.showLabels)
+  useFrame((state) => {
+    if (!skyRef.current) return
+    const phase = ((state.clock.elapsedTime % STAR_SWEEP_SECONDS) / STAR_SWEEP_SECONDS) * Math.PI * 2
+    skyRef.current.rotation.set(Math.sin(phase) * Math.PI / 2, phase, Math.sin(phase * 2) * 0.24)
+  })
   const starGeometry = useMemo(() => {
     const positions = new Map<string, THREE.Vector3>()
     constellationFeatures.forEach((feature) => {
@@ -64,7 +72,7 @@ function ConstellationSky() {
   }, [])
 
   return (
-    <group position={[0, EYE_HEIGHT, 0]}>
+    <group ref={skyRef} position={[0, EYE_HEIGHT, 0]}>
       <points geometry={backgroundStarGeometry} raycast={() => null}>
         <pointsMaterial color="#c6d9f4" size={0.72} sizeAttenuation transparent opacity={0.85} depthWrite={false} />
       </points>
@@ -82,18 +90,26 @@ function ConstellationSky() {
   )
 }
 
-let sharedWindowsTexture: THREE.CanvasTexture | null = null
-function getWindowsTexture() {
-  if (sharedWindowsTexture) return sharedWindowsTexture
+const sharedWindowsTextures: THREE.CanvasTexture[] = []
+function getWindowsTexture(variant: number) {
+  if (sharedWindowsTextures[variant]) return sharedWindowsTextures[variant]
   const canvas = document.createElement('canvas')
   canvas.width = 192
   canvas.height = 384
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Unable to create the city-window texture.')
-  let seed = 814
+  let seed = 814 + variant * 193
   const random = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0
     return seed / 4294967296
+  }
+  context.fillStyle = 'rgba(7, 13, 20, 0.3)'
+  for (let x = 0; x < canvas.width; x += 48 + (variant % 2) * 4) {
+    context.fillRect(x, 0, 3, canvas.height)
+  }
+  for (let y = 0; y < 360; y += 24) {
+    context.fillStyle = 'rgba(7, 13, 20, 0.38)'
+    context.fillRect(0, y, canvas.width, 2)
   }
   for (let y = 9; y < 380; y += 24) {
     for (let x = 8; x < 188; x += 24) {
@@ -109,12 +125,29 @@ function getWindowsTexture() {
         context.fillStyle = '#f6d69d'
         context.fillRect(x + 2, y + 2, 11, 1)
       }
+      if (random() > 0.84) {
+        context.globalAlpha = 0.76
+        context.fillStyle = '#28333a'
+        context.fillRect(x - 2, y + 16, 19, 2)
+        context.fillRect(x - 2, y + 16, 2, 8)
+        context.fillRect(x + 15, y + 16, 2, 8)
+      }
     }
   }
+  context.globalAlpha = 0.84
+  context.fillStyle = '#121d25'
+  context.fillRect(0, 342, canvas.width, 42)
+  for (let x = 8; x < 188; x += 30) {
+    context.fillStyle = random() > 0.6 ? 'rgba(179, 147, 92, 0.68)' : 'rgba(83, 125, 145, 0.55)'
+    context.fillRect(x, 346, 21, 33)
+    context.fillStyle = '#17242b'
+    context.fillRect(x + 9, 346, 2, 33)
+  }
   context.globalAlpha = 1
-  sharedWindowsTexture = new THREE.CanvasTexture(canvas)
-  sharedWindowsTexture.colorSpace = THREE.SRGBColorSpace
-  return sharedWindowsTexture
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  sharedWindowsTextures[variant] = texture
+  return texture
 }
 
 let sharedPavingTexture: THREE.CanvasTexture | null = null
@@ -278,6 +311,29 @@ function StreetCar({ position, color, rotation = 0 }: {
   )
 }
 
+function StreetSign({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 1.65, 0]}>
+        <cylinderGeometry args={[0.045, 0.06, 3.3, 8]} />
+        <meshStandardMaterial color="#59666a" metalness={0.65} roughness={0.48} />
+      </mesh>
+      <mesh position={[0, 2.85, 0.05]}>
+        <boxGeometry args={[0.95, 0.78, 0.12]} />
+        <meshStandardMaterial color="#b14e48" roughness={0.72} />
+      </mesh>
+      <mesh position={[0, 2.85, 0.12]}>
+        <boxGeometry args={[0.79, 0.62, 0.035]} />
+        <meshStandardMaterial color="#e5e3d8" roughness={0.82} />
+      </mesh>
+      <mesh position={[0, 2.85, 0.15]}>
+        <boxGeometry args={[0.48, 0.045, 0.02]} />
+        <meshBasicMaterial color="#4c6672" />
+      </mesh>
+    </group>
+  )
+}
+
 function ParkLamp({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
@@ -294,18 +350,20 @@ function ParkLamp({ position }: { position: [number, number, number] }) {
   )
 }
 
-function CityBuilding({ position, width, height, depth }: {
+function CityBuilding({ position, width, height, depth, variant }: {
   position: [number, number, number]
   width: number
   height: number
   depth: number
+  variant: number
 }) {
-  const windows = useMemo(getWindowsTexture, [])
+  const windows = useMemo(() => getWindowsTexture(variant), [variant])
+  const wallColors = ['#182332', '#24272d', '#202c31', '#292733']
   return (
     <group position={position}>
       <mesh position={[0, height / 2, 0]} castShadow>
         <boxGeometry args={[width, height, depth]} />
-        <meshStandardMaterial color="#182332" roughness={0.95} />
+        <meshStandardMaterial color={wallColors[variant % wallColors.length]} roughness={0.95} />
       </mesh>
       <mesh position={[0, height / 2, depth / 2 + 0.012]}>
         <planeGeometry args={[width * 0.86, height * 0.9]} />
@@ -332,6 +390,7 @@ function ParkEnvironment() {
     [-14, 0, -100, 11, 15], [14, 0, -98, 12, 20], [28, 0, -94, 11, 26],
     [42, 0, -97, 10, 19], [55, 0, -101, 9, 23],
   ]
+  const pathSegments: Array<[number, number]> = [[-21, 62], [-67.5, 7]]
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.16, -24]} receiveShadow>
@@ -348,10 +407,18 @@ function ParkEnvironment() {
           <meshStandardMaterial map={paving} color="#c2c1b9" roughness={0.94} />
         </mesh>
       ))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, -30]} receiveShadow>
-        <planeGeometry args={[3.55, 82]} />
-        <meshStandardMaterial map={paving} color="#d0cec5" roughness={0.94} />
-      </mesh>
+      {[-52, -64].map((z) => (
+        <mesh key={z} position={[0, -0.015, z]} receiveShadow>
+          <boxGeometry args={[140, 0.18, 0.18]} />
+          <meshStandardMaterial color="#757b79" roughness={0.82} />
+        </mesh>
+      ))}
+      {pathSegments.map(([z, length]) => (
+        <mesh key={z} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, z]} receiveShadow>
+          <planeGeometry args={[3.55, length]} />
+          <meshStandardMaterial map={paving} color="#d0cec5" roughness={0.94} />
+        </mesh>
+      ))}
       {[-2, 2].map((x) => (
         <mesh key={x} position={[x, -0.015, -30]} receiveShadow>
           <boxGeometry args={[0.16, 0.16, 84]} />
@@ -364,6 +431,12 @@ function ParkEnvironment() {
           <meshBasicMaterial color="#bcb7a5" transparent opacity={0.62} />
         </mesh>
       ))}
+      {Array.from({ length: 7 }, (_, index) => (
+        <mesh key={`crosswalk-${index}`} position={[0, -0.067, -53.1 - index * 1.45]}>
+          <boxGeometry args={[4.5, 0.014, 0.28]} />
+          <meshBasicMaterial color="#d0cec4" transparent opacity={0.74} />
+        </mesh>
+      ))}
       {trees.map(([x, y, z, scale], index) => <Tree key={index} position={[x, y, z]} scale={scale} />)}
       <Bench position={[-2.8, 0, -5.2]} rotation={Math.PI / 2} />
       <Bench position={[2.8, 0, -9]} rotation={-Math.PI / 2} />
@@ -374,8 +447,9 @@ function ParkEnvironment() {
       <ParkLamp position={[28, 0, -64.5]} />
       <StreetCar position={[-16, 0, -60]} color="#384c55" />
       <StreetCar position={[17, 0, -55]} color="#594a40" rotation={Math.PI} />
+      <StreetSign position={[5, 0, -50]} />
       {buildings.map(([x, y, z, width, height], index) => (
-        <CityBuilding key={index} position={[x, y, z]} width={width} height={height} depth={7 + (index % 3)} />
+        <CityBuilding key={index} position={[x, y, z]} width={width} height={height} depth={7 + (index % 3)} variant={index % 4} />
       ))}
       <hemisphereLight args={['#9bb2d7', '#101412', 0.42]} />
       <ambientLight intensity={0.3} />

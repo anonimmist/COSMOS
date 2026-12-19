@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Html, Line, OrbitControls, Stars } from '@react-three/drei'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import rawLandPolygons from '../data/land-polygons.json'
 import type { UniverseObject } from '../types/object'
 import { useUniverseStore, type CameraPreset, type ViewMode } from '../store/useUniverseStore'
 import { catalogue } from '../data/constellationCatalog'
@@ -18,6 +19,11 @@ const planetColors: Record<string, string> = {
   neptune: '#3e6397',
 }
 
+type LandCoordinate = number[]
+type LandPolygon = LandCoordinate[][]
+
+const landPolygons = (rawLandPolygons as { polygons: LandPolygon[] }).polygons
+
 function makeCanvas(width: number, height: number) {
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -25,6 +31,19 @@ function makeCanvas(width: number, height: number) {
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Unable to create a 2D canvas context for Earth textures.')
   return { canvas, context }
+}
+
+function traceLandPolygon(context: CanvasRenderingContext2D, polygon: LandPolygon, width: number, height: number) {
+  context.beginPath()
+  polygon.forEach((ring) => {
+    ring.forEach(([longitude, latitude], index) => {
+      const x = ((longitude + 180) / 360) * width
+      const y = ((90 - latitude) / 180) * height
+      if (index === 0) context.moveTo(x, y)
+      else context.lineTo(x, y)
+    })
+    context.closePath()
+  })
 }
 
 function createEarthTextures() {
@@ -41,62 +60,94 @@ function createEarthTextures() {
   heightContext.fillStyle = '#14232a'
   heightContext.fillRect(0, 0, width, height)
 
-  const continents = [
-    [[0.035, 0.23], [0.07, 0.16], [0.13, 0.12], [0.18, 0.16], [0.2, 0.22], [0.27, 0.24], [0.29, 0.3], [0.25, 0.35], [0.23, 0.43], [0.19, 0.47], [0.17, 0.55], [0.12, 0.52], [0.1, 0.45], [0.06, 0.4], [0.04, 0.32]],
-    [[0.21, 0.46], [0.27, 0.48], [0.3, 0.54], [0.29, 0.62], [0.27, 0.69], [0.26, 0.76], [0.23, 0.84], [0.2, 0.79], [0.19, 0.7], [0.17, 0.62], [0.18, 0.53]],
-    [[0.39, 0.18], [0.45, 0.13], [0.53, 0.15], [0.58, 0.12], [0.66, 0.15], [0.72, 0.13], [0.78, 0.19], [0.85, 0.18], [0.92, 0.24], [0.9, 0.31], [0.83, 0.33], [0.8, 0.4], [0.75, 0.42], [0.7, 0.38], [0.65, 0.43], [0.6, 0.39], [0.55, 0.44], [0.5, 0.39], [0.45, 0.36], [0.41, 0.29]],
-    [[0.44, 0.37], [0.5, 0.39], [0.54, 0.47], [0.53, 0.56], [0.51, 0.65], [0.49, 0.73], [0.46, 0.78], [0.43, 0.7], [0.42, 0.61], [0.4, 0.52], [0.41, 0.43]],
-    [[0.84, 0.65], [0.89, 0.64], [0.93, 0.69], [0.92, 0.75], [0.87, 0.78], [0.83, 0.74]],
-    [[0.27, 0.1], [0.3, 0.06], [0.33, 0.09], [0.34, 0.15], [0.31, 0.21], [0.28, 0.17]],
-    [[0, 0.9], [0.08, 0.89], [0.17, 0.92], [0.29, 0.9], [0.39, 0.93], [0.52, 0.9], [0.64, 0.92], [0.78, 0.89], [0.9, 0.92], [1, 0.9], [1, 1], [0, 1]],
-  ]
-
   let seed = 41
   const random = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0
     return seed / 4294967296
   }
 
-  continents.forEach((points, index) => {
-    const trace = (context: CanvasRenderingContext2D) => {
-      context.beginPath()
-      points.forEach(([x, y], pointIndex) => {
-        const px = x * width
-        const py = y * height
-        if (pointIndex === 0) context.moveTo(px, py)
-        else context.lineTo(px, py)
-      })
-      context.closePath()
-    }
+  const { canvas: reliefCanvas, context: reliefContext } = makeCanvas(128, 128)
+  for (let patch = 0; patch < 420; patch++) {
+    reliefContext.fillStyle = random() > 0.5
+      ? `rgba(225, 214, 159, ${random() * 0.13})`
+      : `rgba(19, 50, 36, ${random() * 0.14})`
+    reliefContext.beginPath()
+    reliefContext.ellipse(
+      random() * reliefCanvas.width,
+      random() * reliefCanvas.height,
+      2 + random() * 16,
+      2 + random() * 9,
+      random() * Math.PI,
+      0,
+      Math.PI * 2,
+    )
+    reliefContext.fill()
+  }
+  const reliefPattern = surface.createPattern(reliefCanvas, 'repeat')
+  if (!reliefPattern) throw new Error('Unable to create the Earth terrain pattern.')
 
-    trace(surface)
+  landPolygons.forEach((polygon) => {
+    const coordinates = polygon.flat()
+    const bounds = coordinates.reduce((result, [longitude, latitude]) => ({
+      north: Math.max(result.north, latitude),
+      south: Math.min(result.south, latitude),
+      west: Math.min(result.west, longitude),
+      east: Math.max(result.east, longitude),
+      latitudeTotal: result.latitudeTotal + latitude,
+    }), { north: -90, south: 90, west: 180, east: -180, latitudeTotal: 0 })
+    const { north, south } = bounds
+    const averageLatitude = bounds.latitudeTotal / coordinates.length
+    const absoluteLatitude = Math.abs(averageLatitude)
+    const top = ((90 - north) / 180) * height
+    const bottom = ((90 - south) / 180) * height
+    const left = ((bounds.west + 180) / 360) * width
+    const right = ((bounds.east + 180) / 360) * width
+    const polar = absoluteLatitude >= 67
+    const palette = polar
+      ? ['#dbe7e5', '#f0f1e9', '#b9cccb']
+      : absoluteLatitude < 20
+        ? ['#5b8049', '#a28d58', '#46734b']
+        : absoluteLatitude < 42
+          ? ['#847c4e', '#a49a64', '#54784c']
+          : ['#547746', '#8e9b64', '#426b4a']
+
     surface.save()
-    surface.clip()
-    const land = surface.createLinearGradient(0, index * 45, width * 0.3, height)
-    land.addColorStop(0, index === 6 ? '#e7eee8' : '#568952')
-    land.addColorStop(0.48, index === 6 ? '#b9d1d8' : '#9b9a64')
-    land.addColorStop(1, index === 6 ? '#f0f3e8' : '#4b7950')
+    traceLandPolygon(surface, polygon, width, height)
+    surface.clip('evenodd')
+    const land = surface.createLinearGradient(0, top, 0, Math.max(bottom, top + 1))
+    land.addColorStop(0, palette[0])
+    land.addColorStop(0.5, palette[1])
+    land.addColorStop(1, palette[2])
     surface.fillStyle = land
-    surface.fillRect(0, 0, width, height)
-    for (let i = 0; i < (index === 6 ? 80 : 360); i++) {
-      surface.fillStyle = random() > 0.72 ? 'rgba(190, 166, 105, 0.3)' : 'rgba(28, 83, 52, 0.24)'
-      surface.beginPath()
-      surface.ellipse(random() * width, random() * height, 3 + random() * 18, 2 + random() * 9, random(), 0, Math.PI * 2)
-      surface.fill()
-    }
+    surface.fillRect(left, top, Math.max(1, right - left), Math.max(1, bottom - top))
+    surface.globalAlpha = 0.85
+    surface.fillStyle = reliefPattern
+    surface.fillRect(left, top, Math.max(1, right - left), Math.max(1, bottom - top))
+    surface.globalAlpha = 1
     surface.restore()
-    trace(surface)
-    surface.strokeStyle = '#b7c882'
-    surface.lineWidth = 2
+    traceLandPolygon(surface, polygon, width, height)
+    surface.strokeStyle = polar ? 'rgba(236, 244, 241, 0.7)' : 'rgba(182, 199, 144, 0.55)'
+    surface.lineWidth = 0.65
     surface.stroke()
 
-    trace(heightContext)
-    heightContext.fillStyle = '#b0b0a0'
-    heightContext.fill()
-    heightContext.strokeStyle = '#ded8bd'
-    heightContext.lineWidth = 2
+    traceLandPolygon(heightContext, polygon, width, height)
+    heightContext.fillStyle = polar ? '#deded4' : '#a9b19a'
+    heightContext.fill('evenodd')
+    heightContext.strokeStyle = polar ? '#ecece4' : '#d1cdb5'
+    heightContext.lineWidth = 0.7
     heightContext.stroke()
   })
+
+  const arcticIce = surface.createLinearGradient(0, 0, 0, 28)
+  arcticIce.addColorStop(0, 'rgba(220, 239, 244, 0.72)')
+  arcticIce.addColorStop(1, 'rgba(220, 239, 244, 0)')
+  surface.fillStyle = arcticIce
+  surface.fillRect(0, 0, width, 28)
+  const antarcticSeaIce = surface.createLinearGradient(0, height - 42, 0, height)
+  antarcticSeaIce.addColorStop(0, 'rgba(216, 233, 236, 0)')
+  antarcticSeaIce.addColorStop(1, 'rgba(216, 233, 236, 0.68)')
+  surface.fillStyle = antarcticSeaIce
+  surface.fillRect(0, height - 42, width, 42)
 
   const cloudResult = makeCanvas(width, height)
   let cloudSeed = 127

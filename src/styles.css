@@ -152,6 +152,7 @@ button { color: inherit; }
 .constellation-chart { height: 110px; overflow: hidden; border: 1px solid #ffffff0d; border-radius: 12px; background: radial-gradient(ellipse at 50% 45%, #142642, #080d18 78%); }
 .constellation-chart svg { width: 100%; height: 100%; }
 .chart-grid { fill: none; stroke: #ffffff10; stroke-width: 0.6; }
+.chart-lines { fill: none; stroke: #91caff; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 .chart-star { fill: #e4f2ff; filter: drop-shadow(0 0 2px #80c4ff); }
 .constellation-entry .object-data { margin-top: 8px; }
 .constellation-entry .object-data div { padding: 6px 0; }

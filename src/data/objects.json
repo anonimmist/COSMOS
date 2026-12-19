@@ -77,7 +77,7 @@
     "discoveredYear": null,
     "imageUrl": null,
     "facts": ["About 71% of Earth's surface is covered by water.", "Earth's atmosphere shields life from harmful radiation.", "Its water cycle moves moisture between the oceans, land, and atmosphere."],
-    "sources": ["NASA Earth"],
+    "sources": ["NASA Earth", "Natural Earth 1:50m physical land polygons (public domain)"],
     "position": { "x": 8.4, "y": 0, "z": 0 },
     "orbit": { "parentBody": "sun", "semiMajorAxis": 8.4, "eccentricity": 0.017, "inclination": 0 },
     "color": "#287c9e",

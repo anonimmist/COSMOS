@@ -33,7 +33,7 @@ const constellationObjects: UniverseObject[] = constellationFeatures.map((featur
   const facts = [
     ...(legacy?.facts ?? []),
     `Standard abbreviation: ${feature.id}.`,
-    `This guide marks ${uniqueStars} catalogued star positions for pattern-finding.`,
+    `The notebook connects ${uniqueStars} mapped star positions across ${feature.segments.length} line groups.`,
     'Constellation patterns are apparent groupings; their stars can lie at very different distances.',
   ]
 
