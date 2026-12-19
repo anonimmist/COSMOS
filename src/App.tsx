@@ -1,11 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import UniverseScene from './scene/UniverseScene'
-import objects from './data/objects.json'
-import moons from './data/moons.json'
 import type { ObjectType, UniverseObject } from './types/object'
 import { useUniverseStore, type CameraPreset, type ViewMode } from './store/useUniverseStore'
-
-const catalogue = [...objects, ...moons] as UniverseObject[]
+import { catalogue, constellationCatalog, constellationFeatures, constellationObjectId, type ConstellationFeature } from './data/constellationCatalog'
 
 const typeNames: Record<ObjectType, string> = {
   star: 'Star',
@@ -13,7 +10,6 @@ const typeNames: Record<ObjectType, string> = {
   moon: 'Moon',
   dwarfPlanet: 'Dwarf planet',
   constellation: 'Constellation',
-  exoplanet: 'Exoplanet',
   spacecraft: 'Spacecraft',
   asteroid: 'Asteroid',
   comet: 'Comet',
@@ -22,8 +18,7 @@ const typeNames: Record<ObjectType, string> = {
 const modeNames: Record<ViewMode, string> = {
   solar: 'Solar System',
   galaxy: 'Milky Way',
-  stars: 'Stars & constellations',
-  exoplanets: 'Exoplanets',
+  earthSky: 'View from Earth',
 }
 
 function SearchBox() {
@@ -40,8 +35,7 @@ function SearchBox() {
   }, [searchQuery])
 
   const choose = (item: UniverseObject) => {
-    if (item.type === 'exoplanet') setMode('exoplanets')
-    else if (item.type === 'constellation' || item.type === 'star') setMode('stars')
+    if (item.type === 'constellation' || (item.type === 'star' && item.id !== 'sun')) setMode('earthSky')
     else setMode('solar')
     selectObject(item.id)
     setSearchQuery(item.name)
@@ -182,9 +176,10 @@ function ISSPreview() {
 
 function InfoPanel() {
   const selectedId = useUniverseStore((state) => state.selectedId)
+  const mode = useUniverseStore((state) => state.mode)
   const selectObject = useUniverseStore((state) => state.selectObject)
   const item = catalogue.find((object) => object.id === selectedId)
-  if (!item) return null
+  if (!item || (mode === 'earthSky' && item.type === 'constellation')) return null
 
   const rows = [
     ['Mass', item.mass],
@@ -234,6 +229,132 @@ function InfoPanel() {
   )
 }
 
+function ConstellationSketch({ feature }: { feature: ConstellationFeature }) {
+  const coordinates = feature.segments.flat()
+  const referenceRa = coordinates[0]?.[0] ?? 0
+  const projected = coordinates.map(([ra, dec]) => {
+    let unwrappedRa = ra
+    while (unwrappedRa - referenceRa > 180) unwrappedRa -= 360
+    while (unwrappedRa - referenceRa < -180) unwrappedRa += 360
+    return [unwrappedRa, dec] as const
+  })
+  const minRa = Math.min(...projected.map(([ra]) => ra))
+  const maxRa = Math.max(...projected.map(([ra]) => ra))
+  const minDec = Math.min(...projected.map(([, dec]) => dec))
+  const maxDec = Math.max(...projected.map(([, dec]) => dec))
+  const mapPoint = ([ra, dec]: number[]) => [
+    12 + ((ra - minRa) / Math.max(maxRa - minRa, 0.001)) * 176,
+    88 - ((dec - minDec) / Math.max(maxDec - minDec, 0.001)) * 76,
+  ]
+  const paths = feature.segments.map((segment) => segment.map((point, index) => {
+    const [x, y] = mapPoint(point)
+    return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`
+  }).join(' '))
+  const uniqueStars = new Map<string, number[]>()
+  feature.segments.flat().forEach((point) => uniqueStars.set(point.join(','), point))
+
+  return (
+    <svg viewBox="0 0 200 100" role="img" aria-label={`${feature.name} star pattern`}>
+      <path d="M10 15h180M10 50h180M10 85h180M20 8v84M100 8v84M180 8v84" className="chart-grid" />
+      {paths.map((path, index) => <path key={index} d={path} className="chart-lines" />)}
+      {[...uniqueStars.values()].map((point) => {
+        const [x, y] = mapPoint(point)
+        return <circle key={point.join(',')} cx={x} cy={y} r="1.8" className="chart-star" />
+      })}
+    </svg>
+  )
+}
+
+function ConstellationNotebook() {
+  const mode = useUniverseStore((state) => state.mode)
+  const selectedId = useUniverseStore((state) => state.selectedId)
+  const selectObject = useUniverseStore((state) => state.selectObject)
+  const [query, setQuery] = useState('')
+  const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 900px)').matches)
+  const selectedFeature = constellationFeatures.find((feature) => constellationObjectId(feature.id) === selectedId)
+  const selectedObject = constellationCatalog.find((item) => item.id === selectedId)
+  const firstConstellation = constellationFeatures.find((feature) => feature.id === 'And') ?? constellationFeatures[0]
+  const filtered = useMemo(() => {
+    const normalized = query.trim().toLowerCase()
+    if (!normalized) return constellationFeatures
+    return constellationFeatures.filter((feature) =>
+      `${feature.name} ${feature.officialName} ${feature.commonName} ${feature.id}`.toLowerCase().includes(normalized),
+    )
+  }, [query])
+
+  useEffect(() => {
+    if (mode === 'earthSky' && !selectedId) {
+      selectObject(constellationObjectId(firstConstellation.id))
+    }
+  }, [firstConstellation, mode, selectedId, selectObject])
+
+  if (mode !== 'earthSky' || (selectedId && !selectedFeature)) return null
+
+  const lineCount = selectedFeature?.segments.length ?? 0
+  const starCount = selectedFeature ? new Set(selectedFeature.segments.flat().map((point) => point.join(','))).size : 0
+
+  return (
+    <aside className={`constellation-notebook ${collapsed ? 'collapsed' : ''}`}>
+      <div className="notebook-heading">
+        <div className="object-kicker">City park · Night sky</div>
+        <div className="notebook-title">
+          <h2>Constellation field guide</h2>
+          <button
+            className="notebook-collapse"
+            onClick={() => setCollapsed((value) => !value)}
+            aria-label={collapsed ? 'Open constellation guide' : 'Collapse constellation guide'}
+            aria-expanded={!collapsed}
+          >
+            {collapsed ? 'Open' : 'Hide'}
+          </button>
+        </div>
+        <p>Rotate the sky to explore the full celestial sphere. Only part of it is above the horizon at once.</p>
+      </div>
+      {!collapsed && (
+        <>
+          <input
+            className="notebook-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Find a constellation"
+            aria-label="Find a constellation"
+          />
+          <div className="constellation-list" aria-label="All 88 constellations">
+            {filtered.map((feature) => {
+              const id = constellationObjectId(feature.id)
+              return (
+                <button key={feature.id} className={selectedId === id ? 'active' : ''} onClick={() => selectObject(id)}>
+                  <span>{feature.name}</span><small>{feature.id}</small>
+                </button>
+              )
+            })}
+            {!filtered.length && <div className="no-results">No constellations found</div>}
+          </div>
+          {selectedFeature && selectedObject && (
+            <article className="constellation-entry">
+              <div className="entry-abbreviation">{selectedFeature.officialName} · {selectedFeature.id}</div>
+              <h3>{selectedFeature.name}</h3>
+              <div className="constellation-chart"><ConstellationSketch feature={selectedFeature} /></div>
+              <dl className="object-data">
+                <div><dt>Star-line groups</dt><dd>{lineCount}</dd></div>
+                <div><dt>Mapped star positions</dt><dd>{starCount}</dd></div>
+              </dl>
+              <div className="facts">
+                {selectedObject.facts.map((fact) => <p key={fact}>• {fact}</p>)}
+              </div>
+              <div className="sources">
+                <span>Data sources</span>
+                <p>IAU constellation list · D3-Celestial star-line data</p>
+              </div>
+              <p className="sky-accuracy-note">The star patterns use catalogue coordinates, but this panorama is not adjusted for a specific city, date, or local sky conditions.</p>
+            </article>
+          )}
+        </>
+      )}
+    </aside>
+  )
+}
+
 export default function App() {
   const mode = useUniverseStore((state) => state.mode)
   const setMode = useUniverseStore((state) => state.setMode)
@@ -250,8 +371,9 @@ export default function App() {
   const setCameraPreset = useUniverseStore((state) => state.setCameraPreset)
   const panCamera = useUniverseStore((state) => state.panCamera)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const isEarthSky = mode === 'earthSky'
 
-  const filters: ObjectType[] = ['planet', 'moon', 'spacecraft', 'star', 'constellation', 'exoplanet', 'dwarfPlanet']
+  const filters: ObjectType[] = ['planet', 'moon', 'spacecraft', 'star', 'constellation', 'dwarfPlanet']
   const cameraPresets: { id: CameraPreset; label: string }[] = [
     { id: 'perspective', label: '3D View' },
     { id: 'top', label: 'Top' },
@@ -264,11 +386,13 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><span className="brand-mark">◉</span><div><strong>Cosmic</strong><small>ATLAS</small></div></div>
         <SearchBox />
-        <button className="filter-button" onClick={() => setFiltersOpen((value) => !value)} aria-label="Filters">
-          <svg viewBox="0 0 24 24"><path d="M3 5h18v2H3V5Zm3 6h12v2H6v-2Zm4 6h4v2h-4v-2Z"/></svg>
-          <span>Filters</span>
-          {activeFilters.length > 0 && <b>{activeFilters.length}</b>}
-        </button>
+        {!isEarthSky && (
+          <button className="filter-button" onClick={() => setFiltersOpen((value) => !value)} aria-label="Filters">
+            <svg viewBox="0 0 24 24"><path d="M3 5h18v2H3V5Zm3 6h12v2H6v-2Zm4 6h4v2h-4v-2Z"/></svg>
+            <span>Filters</span>
+            {activeFilters.length > 0 && <b>{activeFilters.length}</b>}
+          </button>
+        )}
       </header>
 
       <nav className="mode-nav" aria-label="Viewing modes">
@@ -279,7 +403,7 @@ export default function App() {
         ))}
       </nav>
 
-      {filtersOpen && (
+      {filtersOpen && !isEarthSky && (
         <div className="filter-panel">
           <div className="filter-heading"><strong>Show</strong><button onClick={() => setFiltersOpen(false)} aria-label="Close filters">×</button></div>
           {filters.map((type) => (
@@ -290,7 +414,7 @@ export default function App() {
         </div>
       )}
 
-      <div className="control-stack">
+      {!isEarthSky && <div className="control-stack">
         <button className="icon-button" onClick={resetCamera} title="Reset camera" aria-label="Reset camera">
           <svg viewBox="0 0 24 24"><path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-4.58 7H5.33A7 7 0 1 0 12 5Z"/></svg>
         </button>
@@ -300,9 +424,9 @@ export default function App() {
         <button className={`toggle-button ${showLabels ? 'active' : ''}`} onClick={() => setShowLabels(!showLabels)} title="Toggle labels" aria-label="Toggle labels">
           <svg viewBox="0 0 24 24"><path d="M4 5h16v10H8l-4 4V5Zm3 4h10v2H7V9Zm0 4h7v2H7v-2Z"/></svg>
         </button>
-      </div>
+      </div>}
 
-      <div className="move-pad" aria-label="Camera movement">
+      {!isEarthSky && <div className="move-pad" aria-label="Camera movement">
         <span>MOVE CAMERA</span>
         <div>
           <button onClick={() => panCamera(0, 1)} aria-label="Move up">↑</button>
@@ -310,9 +434,9 @@ export default function App() {
           <button onClick={() => panCamera(1, 0)} aria-label="Move right">→</button>
           <button onClick={() => panCamera(0, -1)} aria-label="Move down">↓</button>
         </div>
-      </div>
+      </div>}
 
-      <div className="camera-views" aria-label="Camera views">
+      {!isEarthSky && <div className="camera-views" aria-label="Camera views">
         {cameraPresets.map((preset) => (
           <button
             key={preset.id}
@@ -322,13 +446,13 @@ export default function App() {
             {preset.label}
           </button>
         ))}
-      </div>
+      </div>}
 
-      <button className="scale-toggle" onClick={() => setRealisticScale(!realisticScale)}>
+      {!isEarthSky && <button className="scale-toggle" onClick={() => setRealisticScale(!realisticScale)}>
         <span className={!realisticScale ? 'active' : ''}>Visual scale</span>
         <i><b className={realisticScale ? 'right' : ''}/></i>
         <span className={realisticScale ? 'active' : ''}>Realistic</span>
-      </button>
+      </button>}
 
       <div className="hint">
         <span>Rotate <b>drag</b></span>
@@ -339,6 +463,7 @@ export default function App() {
       </div>
 
       <InfoPanel />
+      <ConstellationNotebook />
     </main>
   )
 }

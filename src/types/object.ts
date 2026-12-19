@@ -1,4 +1,4 @@
-export type ObjectType = 'star' | 'planet' | 'moon' | 'dwarfPlanet' | 'constellation' | 'exoplanet' | 'spacecraft' | 'asteroid' | 'comet'
+export type ObjectType = 'star' | 'planet' | 'moon' | 'dwarfPlanet' | 'constellation' | 'spacecraft' | 'asteroid' | 'comet'
 
 export interface UniverseObject {
   id: string

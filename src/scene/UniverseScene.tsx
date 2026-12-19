@@ -2,21 +2,20 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Html, Line, OrbitControls, Stars } from '@react-three/drei'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import objects from '../data/objects.json'
-import moons from '../data/moons.json'
 import type { UniverseObject } from '../types/object'
 import { useUniverseStore, type CameraPreset, type ViewMode } from '../store/useUniverseStore'
+import { catalogue } from '../data/constellationCatalog'
+import EarthSkyScene from './EarthSkyScene'
 
-const catalogue = [...objects, ...moons] as UniverseObject[]
 const planetColors: Record<string, string> = {
-  mercury: '#c7c2bd',
-  venus: '#ffac42',
-  earth: '#2878ff',
-  mars: '#ff5037',
-  jupiter: '#e8995a',
-  saturn: '#f0ce72',
-  uranus: '#40dce8',
-  neptune: '#2865ff',
+  mercury: '#928b82',
+  venus: '#d8b77c',
+  earth: '#287c9e',
+  mars: '#b85f46',
+  jupiter: '#d1b695',
+  saturn: '#cfc29e',
+  uranus: '#91c4c9',
+  neptune: '#3e6397',
 }
 
 function makeCanvas(width: number, height: number) {
@@ -140,6 +139,95 @@ let sharedEarthTextures: ReturnType<typeof createEarthTextures> | null = null
 function getEarthTextures() {
   sharedEarthTextures ??= createEarthTextures()
   return sharedEarthTextures
+}
+
+const giantPlanetPalettes: Record<string, string[]> = {
+  jupiter: ['#b88d70', '#e3ceb0', '#9c745d', '#d2b898', '#ead9bc', '#b08b70'],
+  saturn: ['#b6a47e', '#e4d7b6', '#c4b38f', '#d6c9a8', '#eee2c6'],
+  uranus: ['#78aeb7', '#9cc9ce', '#6fa4af', '#a8d1d2', '#87bbc2'],
+  neptune: ['#284b7d', '#4774a8', '#31598e', '#5880ae', '#244675'],
+}
+
+const giantPlanetTextures: Record<string, THREE.CanvasTexture> = {}
+
+function createGiantPlanetTexture(id: string) {
+  const { canvas, context } = makeCanvas(1024, 512)
+  const palette = giantPlanetPalettes[id]
+  const base = context.createLinearGradient(0, 0, 0, canvas.height)
+  base.addColorStop(0, palette[0])
+  base.addColorStop(0.5, palette[1])
+  base.addColorStop(1, palette[0])
+  context.fillStyle = base
+  context.fillRect(0, 0, canvas.width, canvas.height)
+
+  let seed = id.length * 313
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  for (let band = 0; band < 76; band++) {
+    const y = (band / 76) * canvas.height + random() * 4
+    const bandHeight = 2 + random() * (id === 'jupiter' ? 13 : 10)
+    context.globalAlpha = 0.1 + random() * 0.24
+    context.fillStyle = palette[Math.floor(random() * palette.length)]
+    context.fillRect(0, y, canvas.width, bandHeight)
+    context.globalAlpha = 0.13
+    context.strokeStyle = palette[Math.floor(random() * palette.length)]
+    context.lineWidth = 1 + random() * 3
+    context.beginPath()
+    context.moveTo(0, y + bandHeight)
+    context.bezierCurveTo(canvas.width * 0.28, y - 4, canvas.width * 0.68, y + bandHeight + 5, canvas.width, y + bandHeight - 2)
+    context.stroke()
+  }
+
+  if (id === 'jupiter') {
+    const storm = context.createRadialGradient(724, 296, 3, 724, 296, 53)
+    storm.addColorStop(0, '#b47760')
+    storm.addColorStop(0.72, '#c48b70')
+    storm.addColorStop(1, 'rgba(177, 127, 99, 0)')
+    context.globalAlpha = 0.8
+    context.fillStyle = storm
+    context.beginPath()
+    context.ellipse(724, 296, 64, 31, -0.08, 0, Math.PI * 2)
+    context.fill()
+    context.globalAlpha = 0.28
+    context.strokeStyle = '#f0d7b9'
+    context.lineWidth = 2
+    context.beginPath()
+    context.ellipse(724, 296, 49, 18, -0.08, 0, Math.PI * 2)
+    context.stroke()
+  } else if (id === 'saturn') {
+    context.globalAlpha = 0.16
+    context.fillStyle = '#f1e4c4'
+    context.beginPath()
+    context.ellipse(320, 248, 28, 17, 0, 0, Math.PI * 2)
+    context.fill()
+  }
+  context.globalAlpha = 1
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = THREE.RepeatWrapping
+  texture.anisotropy = 4
+  return texture
+}
+
+function getGiantPlanetTexture(id: string) {
+  giantPlanetTextures[id] ??= createGiantPlanetTexture(id)
+  return giantPlanetTextures[id]
+}
+
+function GiantPlanetMaterial({ id, selected }: { id: string; selected: boolean }) {
+  const texture = useMemo(() => getGiantPlanetTexture(id), [id])
+  return (
+    <meshStandardMaterial
+      map={texture}
+      roughness={0.88}
+      metalness={0}
+      emissive={planetColors[id]}
+      emissiveIntensity={selected ? 0.1 : 0.025}
+    />
+  )
 }
 
 function createMoonTexture() {
@@ -324,6 +412,13 @@ function CameraRig() {
   const pressedKeys = useRef(new Set<string>())
 
   useEffect(() => {
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = mode === 'earthSky' ? 64 : 48
+      camera.updateProjectionMatrix()
+    }
+  }, [camera, mode])
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target
       if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
@@ -346,7 +441,11 @@ function CameraRig() {
   }, [])
 
   useFrame((_, delta) => {
-    const center = mode === 'solar' ? new THREE.Vector3(12, 1, 0) : new THREE.Vector3()
+    const center = mode === 'solar'
+      ? new THREE.Vector3(12, 1, 0)
+      : mode === 'earthSky'
+        ? new THREE.Vector3(0, 0.5, -6)
+        : new THREE.Vector3()
     const viewOffsets: Record<ViewMode, Record<CameraPreset, THREE.Vector3>> = {
       solar: {
         perspective: new THREE.Vector3(16, 20, 32),
@@ -358,15 +457,10 @@ function CameraRig() {
         top: new THREE.Vector3(0, 62, 0.01),
         side: new THREE.Vector3(0, 9, 58),
       },
-      stars: {
-        perspective: new THREE.Vector3(0, 24, 38),
-        top: new THREE.Vector3(0, 48, 0.01),
-        side: new THREE.Vector3(0, 8, 44),
-      },
-      exoplanets: {
-        perspective: new THREE.Vector3(0, 24, 38),
-        top: new THREE.Vector3(0, 48, 0.01),
-        side: new THREE.Vector3(0, 8, 44),
+      earthSky: {
+        perspective: new THREE.Vector3(0, 1.2, 6),
+        top: new THREE.Vector3(0, 22, 0.01),
+        side: new THREE.Vector3(20, 0, 0),
       },
     }
 
@@ -380,7 +474,7 @@ function CameraRig() {
     if (selectedId !== lastSelectedId.current) {
       lastSelectedId.current = selectedId
       const item = catalogue.find((object) => object.id === selectedId)
-      if (item) {
+      if (item && mode !== 'earthSky') {
         targetRef.current.set(item.position.x, item.position.y, item.position.z)
         const distance = item.type === 'planet' ? 5.5 : item.type === 'moon' ? 3 : 3.5
         destinationRef.current.set(
@@ -424,7 +518,7 @@ function CameraRig() {
     const moveY = Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown'))
     if (moveX || moveY) pan(moveX * delta * 0.5, moveY * delta * 0.5)
 
-    if (selectedId) {
+    if (selectedId && mode !== 'earthSky') {
       const item = catalogue.find((object) => object.id === selectedId)
       if (item) {
         targetRef.current.set(item.position.x, item.position.y, item.position.z)
@@ -440,7 +534,7 @@ function CameraRig() {
       dampingFactor={0.055}
       minDistance={1.5}
       maxDistance={190}
-      enablePan
+      enablePan={mode !== 'earthSky'}
       screenSpacePanning
       rotateSpeed={0.28}
       zoomSpeed={0.75}
@@ -504,6 +598,8 @@ function ObjectSphere({ item }: { item: UniverseObject }) {
             ? <EarthMaterial />
             : item.id === 'moon'
               ? <MoonMaterial />
+              : ['jupiter', 'saturn', 'uranus', 'neptune'].includes(item.id)
+                ? <GiantPlanetMaterial id={item.id} selected={selected} />
             : item.type === 'spacecraft'
               ? <meshBasicMaterial transparent opacity={0} depthWrite={false} />
               : <meshStandardMaterial
@@ -569,7 +665,7 @@ function SolarSystem() {
   const showOrbits = useUniverseStore((state) => state.showOrbits)
   const activeFilters = useUniverseStore((state) => state.activeFilters)
   const solarObjects = catalogue.filter((item) =>
-    ['sun', 'planet', 'moon', 'spacecraft', 'dwarfPlanet'].includes(item.type),
+    item.id === 'sun' || ['planet', 'moon', 'spacecraft', 'dwarfPlanet'].includes(item.type),
   )
   const visibleObjects = activeFilters.length
     ? solarObjects.filter((item) => activeFilters.includes(item.type))
@@ -645,75 +741,25 @@ function Galaxy() {
   )
 }
 
-function StarsAndConstellations() {
-  const activeFilters = useUniverseStore((state) => state.activeFilters)
-  const stars = catalogue.filter((item) => item.type === 'star')
-  const constellations = catalogue.filter((item) => item.type === 'constellation')
-  const visibleStars = activeFilters.length ? stars.filter((item) => activeFilters.includes('star')) : stars
-  const visibleConstellations = activeFilters.length ? constellations.filter((item) => activeFilters.includes('constellation')) : constellations
-
-  const orionLines = [
-    [-12, 8, -24], [-10, 4, -22], [-13, 2, -25], [-16, 1, -23],
-    [-16, 7, -26], [-12, 8, -24], [-15, 3, -25], [-10, 4, -22],
-  ].map((point) => new THREE.Vector3(point[0], point[1], point[2]))
-  const bigDipperLines = [
-    [10, 15, -22], [13, 17, -23], [16, 16, -22], [18, 13, -21],
-    [15, 10, -23], [12, 12, -24], [10, 15, -22],
-  ].map((point) => new THREE.Vector3(point[0], point[1], point[2]))
-
-  return (
-    <>
-      {visibleStars.map((item) => <ObjectSphere key={item.id} item={item} />)}
-      {visibleConstellations.map((item) => (
-        <group
-          key={item.id}
-          onClick={(event) => { event.stopPropagation(); useUniverseStore.getState().selectObject(item.id) }}
-        >
-          {item.id === 'orion' && <Line points={orionLines} color="#789ed4" lineWidth={1} transparent opacity={0.72} />}
-          {item.id === 'ursa-major' && <Line points={bigDipperLines} color="#789ed4" lineWidth={1} transparent opacity={0.72} />}
-          {useUniverseStore.getState().showLabels && (
-            <Html position={[item.position.x, item.position.y - 2.2, item.position.z]} center distanceFactor={22}>
-              <div className="constellation-label">{item.name}</div>
-            </Html>
-          )}
-        </group>
-      ))}
-    </>
-  )
-}
-
-function Exoplanets() {
-  const activeFilters = useUniverseStore((state) => state.activeFilters)
-  const exoplanets = catalogue.filter((item) => item.type === 'exoplanet')
-  const hosts = catalogue.filter((item) => item.id === 'trappist-1' || item.id === 'proxima')
-  const visibleHosts = activeFilters.length ? hosts.filter((item) => activeFilters.includes('star')) : hosts
-  const visibleExoplanets = activeFilters.length ? exoplanets.filter((item) => activeFilters.includes('exoplanet')) : exoplanets
-  return (
-    <>
-      {visibleHosts.map((item) => <ObjectSphere key={item.id} item={item} />)}
-      {visibleExoplanets.map((item) => <ObjectSphere key={item.id} item={item} />)}
-    </>
-  )
-}
-
 export default function UniverseScene() {
   const mode = useUniverseStore((state) => state.mode)
 
   return (
     <Canvas
       dpr={[1, 1.7]}
-      camera={{ position: mode === 'solar' ? [12, 18, 34] : [0, 24, 38], fov: 48, near: 0.1, far: 700 }}
+      camera={{ position: mode === 'solar' ? [12, 18, 34] : mode === 'earthSky' ? [0, 1.7, 0] : [0, 24, 38], fov: 48, near: 0.1, far: 700 }}
       onPointerMissed={() => useUniverseStore.getState().selectObject(null)}
       gl={{ antialias: true, alpha: false }}
     >
       <color attach="background" args={['#030612']} />
-      <fog attach="fog" args={['#030612', 55, 150]} />
+      <fog attach="fog" args={mode === 'earthSky' ? ['#09111c', 35, 110] : ['#030612', 55, 150]} />
       <ambientLight intensity={0.18} />
-      <Stars radius={180} depth={90} count={mode === 'galaxy' ? 1300 : 4200} factor={3} saturation={0.45} fade speed={0.35} />
+      {mode === 'earthSky'
+        ? <Stars radius={104} depth={24} count={3000} factor={3.1} saturation={0.3} fade speed={0.05} />
+        : <Stars radius={180} depth={90} count={mode === 'galaxy' ? 1300 : 4200} factor={3} saturation={0.45} fade speed={0.35} />}
       {mode === 'solar' && <SolarSystem />}
       {mode === 'galaxy' && <Galaxy />}
-      {mode === 'stars' && <StarsAndConstellations />}
-      {mode === 'exoplanets' && <Exoplanets />}
+      {mode === 'earthSky' && <EarthSkyScene />}
       <CameraRig />
     </Canvas>
   )

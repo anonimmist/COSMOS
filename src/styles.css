@@ -52,7 +52,6 @@ button { color: inherit; }
 .result-dot.moon, .filter-dot.moon { background: #cccbbd; }
 .result-dot.star, .filter-dot.star { background: #ffd17a; }
 .result-dot.constellation, .filter-dot.constellation { background: #7cc4ff; }
-.result-dot.exoplanet, .filter-dot.exoplanet { background: #be84ff; }
 .result-dot.dwarfPlanet, .filter-dot.dwarfPlanet { background: #b89b7b; }
 .result-dot.spacecraft, .filter-dot.spacecraft { background: #dce5f2; }
 
@@ -101,7 +100,7 @@ button { color: inherit; }
 .hint i { width: 1px; height: 12px; background: #ffffff12; }
 
 .object-label { border: 1px solid #ffffff1a; border-radius: 12px; background: #090d1ee8; color: #edf4ff; padding: 5px 9px; font-size: 11px; white-space: nowrap; box-shadow: 0 8px 24px #0008; backdrop-filter: blur(8px); }
-.constellation-label { color: #b9d1f3; text-transform: uppercase; letter-spacing: 0.18em; font-size: 9px; text-shadow: 0 0 12px #000; white-space: nowrap; }
+.sky-constellation-label { border: 1px solid #a6d8ff55; border-radius: 12px; background: #071323d9; color: #e2f2ff; padding: 5px 9px; font-size: 11px; white-space: nowrap; box-shadow: 0 0 22px #71baff33; }
 .galaxy-label { display: flex; align-items: center; gap: 6px; color: #eff5ff; background: #090d1ecd; border: 1px solid #ffffff16; border-radius: 12px; padding: 7px 10px; white-space: nowrap; font-size: 11px; }
 .galaxy-label span { color: #ffc778; }
 
@@ -126,6 +125,42 @@ button { color: inherit; }
 .sources span { text-transform: uppercase; letter-spacing: 0.12em; }
 .sources p { margin: 4px 0; }
 
+.constellation-notebook {
+  position: absolute; z-index: 30; right: 24px; top: 84px; bottom: 76px; width: 360px;
+  display: flex; flex-direction: column; overflow: hidden; border: 1px solid #ffffff16;
+  border-radius: 20px; background: #080e1cf0; backdrop-filter: blur(22px);
+  box-shadow: 0 24px 70px #000a; padding: 18px;
+}
+.notebook-heading h2 { margin: 4px 0 6px; font-size: 20px; }
+.notebook-heading p { margin: 0 0 10px; color: #99a9c1; font-size: 10px; line-height: 1.5; }
+.notebook-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.notebook-title h2 { margin: 4px 0 6px; }
+.notebook-collapse { flex: 0 0 auto; border: 1px solid #ffffff17; border-radius: 12px; background: #ffffff08; color: #a9bed9; padding: 5px 9px; font-size: 9px; cursor: pointer; }
+.constellation-notebook.collapsed { bottom: 12px; height: auto; max-height: 72px; }
+.constellation-notebook.collapsed .notebook-heading p { display: none; }
+.notebook-search { flex: 0 0 36px; width: 100%; margin: 0 0 8px; border: 1px solid #ffffff16; border-radius: 10px; outline: 0; background: #111a2b; color: #eaf3ff; padding: 0 10px; font-size: 11px; }
+.notebook-search:focus { border-color: #80b7e977; }
+.notebook-search::placeholder { color: #7d8ba1; }
+.constellation-list { flex: 0 0 auto; max-height: 172px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; overflow-y: auto; padding: 1px 3px 8px 0; }
+.constellation-list button { min-width: 0; height: 29px; display: flex; align-items: center; justify-content: space-between; gap: 5px; border: 1px solid transparent; border-radius: 8px; background: #ffffff05; color: #aabbd1; padding: 0 8px; text-align: left; font-size: 10px; cursor: pointer; }
+.constellation-list button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.constellation-list button small { color: #7288a6; font-size: 8px; }
+.constellation-list button:hover, .constellation-list button.active { border-color: #85baff44; background: #1b355b99; color: #ecf5ff; }
+.constellation-entry { min-height: 0; flex: 1 1 auto; overflow-y: auto; border-top: 1px solid #ffffff12; padding-top: 10px; }
+.entry-abbreviation { color: #8199bb; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
+.constellation-entry h3 { margin: 4px 0 8px; font-size: 16px; }
+.constellation-chart { height: 110px; overflow: hidden; border: 1px solid #ffffff0d; border-radius: 12px; background: radial-gradient(ellipse at 50% 45%, #142642, #080d18 78%); }
+.constellation-chart svg { width: 100%; height: 100%; }
+.chart-grid { fill: none; stroke: #ffffff10; stroke-width: 0.6; }
+.chart-lines { fill: none; stroke: #91caff; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.chart-star { fill: #e4f2ff; filter: drop-shadow(0 0 2px #80c4ff); }
+.constellation-entry .object-data { margin-top: 8px; }
+.constellation-entry .object-data div { padding: 6px 0; }
+.constellation-entry .facts { margin-top: 8px; }
+.constellation-entry .facts p { margin: 4px 0; }
+.constellation-entry .sources { margin-top: 8px; }
+.sky-accuracy-note { margin: 8px 0 0; color: #71819a; font-size: 9px; line-height: 1.5; }
+
 @media (max-width: 900px) {
   .topbar { left: 12px; right: 12px; top: 10px; grid-template-columns: 42px minmax(180px, 1fr) 44px; gap: 8px; }
   .brand div { display: none; }
@@ -149,4 +184,10 @@ button { color: inherit; }
   .object-illustration, .object-image { height: 110px; }
   .object-illustration span { width: 62px; height: 62px; }
   .info-panel h2 { font-size: 21px; }
+  .constellation-notebook { left: 10px; right: 10px; width: auto; top: auto; bottom: 10px; max-height: 47%; padding: 14px; border-radius: 18px; }
+  .notebook-heading h2 { font-size: 18px; }
+  .notebook-heading p { margin-bottom: 7px; }
+  .constellation-notebook.collapsed { bottom: 10px; max-height: 66px; padding: 10px 14px; }
+  .constellation-list { max-height: 116px; }
+  .constellation-chart { height: 88px; }
 }

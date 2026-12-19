@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { ObjectType } from '../types/object'
 
-export type ViewMode = 'solar' | 'galaxy' | 'stars' | 'exoplanets'
+export type ViewMode = 'solar' | 'galaxy' | 'earthSky'
 export type CameraPreset = 'perspective' | 'top' | 'side'
 
 interface UniverseState {
