@@ -72,6 +72,78 @@ function SearchBox() {
   )
 }
 
+function EarthPreview() {
+  return (
+    <div className="object-illustration earth-preview" role="img" aria-label="Illustration of Earth with continents, clouds, and atmosphere">
+      <svg viewBox="0 15 200 120" aria-hidden="true">
+        <defs>
+          <radialGradient id="earth-ocean" cx="32%" cy="28%" r="76%">
+            <stop offset="0" stopColor="#318bd0" />
+            <stop offset="0.62" stopColor="#12558f" />
+            <stop offset="1" stopColor="#071d3b" />
+          </radialGradient>
+          <linearGradient id="earth-land" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#94a767" />
+            <stop offset="0.55" stopColor="#587b4e" />
+            <stop offset="1" stopColor="#c0a66d" />
+          </linearGradient>
+          <linearGradient id="earth-shadow" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0.5" stopColor="#071b33" stopOpacity="0" />
+            <stop offset="1" stopColor="#020711" stopOpacity="0.74" />
+          </linearGradient>
+          <clipPath id="earth-clip"><circle cx="100" cy="75" r="52" /></clipPath>
+        </defs>
+        <circle cx="100" cy="75" r="57" fill="#2879c6" opacity="0.16" />
+        <circle cx="100" cy="75" r="53.5" fill="url(#earth-ocean)" stroke="#87c4ff" strokeOpacity="0.68" />
+        <g clipPath="url(#earth-clip)">
+          <path d="M56 48 65 34 78 31 84 39 96 39 102 48 96 56 85 57 81 67 72 69 67 61 58 60Z" fill="url(#earth-land)" />
+          <path d="m83 69 11 3 8 11-2 12-6 10-4 14-7-7-3-15-5-9 3-11Z" fill="url(#earth-land)" />
+          <path d="m101 43 12-7 13 3 10-4 13 9 10 1 4 9-11 5-7 10-10 1-4 10-8-2-5-12-9-3-3-10-10-2Z" fill="url(#earth-land)" />
+          <path d="m123 76 9 1 7 9-4 13-7 10-4 15-7-4 1-14-5-8 3-12Z" fill="url(#earth-land)" />
+          <path d="m145 107 9-3 8 5-2 8-10 3-7-5Z" fill="url(#earth-land)" />
+          <path d="M48 53 Q75 43 98 52 T146 49 M54 88 Q80 78 103 85 T153 79 M60 107 Q91 96 117 103 T157 99" fill="none" stroke="#edf7ff" strokeOpacity="0.28" strokeWidth="3" />
+          <circle cx="100" cy="75" r="53" fill="url(#earth-shadow)" />
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+function MoonPreview() {
+  return (
+    <div className="object-illustration moon-preview" role="img" aria-label="Illustration of the Moon's cratered surface">
+      <svg viewBox="0 15 200 120" aria-hidden="true">
+        <defs>
+          <radialGradient id="moon-surface" cx="32%" cy="25%" r="78%">
+            <stop offset="0" stopColor="#e0dfd7" />
+            <stop offset="0.55" stopColor="#a5a49d" />
+            <stop offset="1" stopColor="#55585d" />
+          </radialGradient>
+          <radialGradient id="moon-crater">
+            <stop offset="0.58" stopColor="#777a7b" stopOpacity="0.35" />
+            <stop offset="0.78" stopColor="#45484b" stopOpacity="0.74" />
+            <stop offset="0.9" stopColor="#eeeeea" stopOpacity="0.7" />
+            <stop offset="1" stopColor="#73767a" stopOpacity="0.2" />
+          </radialGradient>
+          <clipPath id="moon-clip"><circle cx="100" cy="75" r="52" /></clipPath>
+        </defs>
+        <circle cx="100" cy="75" r="53" fill="url(#moon-surface)" />
+        <g clipPath="url(#moon-clip)" fill="url(#moon-crater)">
+          <circle cx="75" cy="55" r="12" />
+          <circle cx="112" cy="47" r="8" />
+          <circle cx="132" cy="70" r="15" />
+          <circle cx="91" cy="82" r="18" />
+          <circle cx="62" cy="100" r="10" />
+          <circle cx="117" cy="108" r="12" />
+          <circle cx="150" cy="111" r="7" />
+          <circle cx="105" cy="67" r="4" />
+        </g>
+        <circle cx="100" cy="75" r="53" fill="none" stroke="#f3f2ea" strokeOpacity="0.24" />
+      </svg>
+    </div>
+  )
+}
+
 function InfoPanel() {
   const selectedId = useUniverseStore((state) => state.selectedId)
   const selectObject = useUniverseStore((state) => state.selectObject)
@@ -96,6 +168,10 @@ function InfoPanel() {
       <h2>{item.name}</h2>
       {item.imageUrl
         ? <img className="object-image" src={item.imageUrl} alt={item.name} />
+        : item.id === 'earth'
+          ? <EarthPreview />
+          : item.id === 'moon'
+            ? <MoonPreview />
         : <div className="object-illustration" style={{ '--object-color': item.color ?? '#7da7ff' } as React.CSSProperties}>
             <span />
           </div>}

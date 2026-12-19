@@ -142,6 +142,82 @@ function getEarthTextures() {
   return sharedEarthTextures
 }
 
+function createMoonTexture() {
+  const { canvas, context } = makeCanvas(1024, 512)
+  const base = context.createLinearGradient(0, 0, 0, canvas.height)
+  base.addColorStop(0, '#a4a4a2')
+  base.addColorStop(0.5, '#777875')
+  base.addColorStop(1, '#555754')
+  context.fillStyle = base
+  context.fillRect(0, 0, canvas.width, canvas.height)
+
+  let seed = 103
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+
+  for (let i = 0; i < 110; i++) {
+    const x = random() * canvas.width
+    const y = random() * canvas.height
+    const rx = 10 + random() * 55
+    const ry = rx * (0.32 + random() * 0.16)
+    context.fillStyle = `rgba(49, 51, 52, ${0.08 + random() * 0.1})`
+    context.beginPath()
+    context.ellipse(x, y, rx, ry, random() * 0.3, 0, Math.PI * 2)
+    context.fill()
+  }
+
+  for (let i = 0; i < 430; i++) {
+    const x = random() * canvas.width
+    const y = random() * canvas.height
+    const radius = 2 + Math.pow(random(), 2.4) * 22
+    const crater = context.createRadialGradient(
+      x - radius * 0.28,
+      y - radius * 0.32,
+      radius * 0.08,
+      x,
+      y,
+      radius,
+    )
+    crater.addColorStop(0, 'rgba(190, 190, 185, 0.5)')
+    crater.addColorStop(0.64, 'rgba(135, 137, 134, 0.35)')
+    crater.addColorStop(0.82, 'rgba(45, 47, 48, 0.55)')
+    crater.addColorStop(1, 'rgba(165, 165, 160, 0.38)')
+    context.fillStyle = crater
+    context.beginPath()
+    context.arc(x, y, radius, 0, Math.PI * 2)
+    context.fill()
+  }
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = THREE.RepeatWrapping
+  texture.anisotropy = 4
+  return texture
+}
+
+let sharedMoonTexture: THREE.CanvasTexture | null = null
+function getMoonTexture() {
+  sharedMoonTexture ??= createMoonTexture()
+  return sharedMoonTexture
+}
+
+function MoonMaterial() {
+  const texture = useMemo(getMoonTexture, [])
+  return (
+    <meshStandardMaterial
+      map={texture}
+      bumpMap={texture}
+      bumpScale={0.04}
+      roughness={0.98}
+      metalness={0}
+      emissive="#bdbdbd"
+      emissiveIntensity={0.34}
+    />
+  )
+}
+
 function EarthMaterial() {
   const textures = useMemo(getEarthTextures, [])
   return (
@@ -400,6 +476,8 @@ function ObjectSphere({ item }: { item: UniverseObject }) {
           ? <meshBasicMaterial color={color} />
           : item.id === 'earth'
             ? <EarthMaterial />
+            : item.id === 'moon'
+              ? <MoonMaterial />
             : item.type === 'spacecraft'
               ? <meshBasicMaterial transparent opacity={0} depthWrite={false} />
               : <meshStandardMaterial
