@@ -212,8 +212,8 @@ function MoonMaterial() {
       bumpScale={0.04}
       roughness={0.98}
       metalness={0}
-      emissive="#bdbdbd"
-      emissiveIntensity={0.34}
+      emissive="#888888"
+      emissiveIntensity={0.25}
     />
   )
 }
