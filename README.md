@@ -1,56 +1,54 @@
-# Космический Атлас
+# Cosmic Atlas
 
-Интерактивный 3D-атлас Солнечной системы, звёздного неба, созвездий, экзопланет и условного вида Млечного Пути.
+An interactive 3D atlas of the Solar System, stars, constellations, exoplanets, and an illustrative view of the Milky Way.
 
-## Структура
+## Project structure
 
-- `src/scene` — Three.js/R3F сцена и объекты
-- `src/components` — элементы интерфейса React
-- `src/data` — локальный каталог объектов
-- `src/store` — Zustand-состояние приложения
-- `src/types` — общие TypeScript-типы
-- `src/App.tsx` — режимы, поиск, фильтры и панель объекта
-- `src/styles.css` — адаптивный интерфейс
+- `src/scene` — Three.js / React Three Fiber scene and celestial objects
+- `src/components` — React UI components
+- `src/data` — local object catalogues
+- `src/store` — Zustand application state
+- `src/types` — shared TypeScript types
+- `src/App.tsx` — viewing modes, search, filters, and object details
+- `src/styles.css` — responsive interface styles
 
-## Зависимости
+## Dependencies
 
-- React и React DOM
-- Vite и TypeScript
+- React and React DOM
+- Vite and TypeScript
 - Three.js
-- @react-three/fiber
-- @react-three/drei
+- `@react-three/fiber`
+- `@react-three/drei`
 - Zustand
 
-## Установка и запуск
+## Install and run
 
 ```bash
-cd COSMOS
 npm install
 npm run dev
 ```
 
-Сборка:
+Build and preview:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Обновление данных
+## Updating the data
 
-Временные данные находятся в `src/data/objects.json` и `src/data/moons.json`. Записи спутников объединяются с основным каталогом и соответствуют интерфейсу `UniverseObject` в `src/types/object.ts`.
+Temporary catalogue data lives in `src/data/objects.json` and `src/data/moons.json`. Records follow the `UniverseObject` interface in `src/types/object.ts`.
 
-Для NASA Exoplanet Archive можно реализовать адаптер в `src/api/exoplanets.ts`, получать нужные поля и преобразовывать записи к `UniverseObject`. Затем заменить прямой импорт JSON в компонентах вызовом адаптера или ленивой загрузкой данных.
+To use the NASA Exoplanet Archive, add an adapter such as `src/api/exoplanets.ts` that fetches the required fields and maps each result to `UniverseObject`. Replace the direct JSON imports with the adapter or load the data lazily.
 
-Для реальных API сохраняйте преобразование в одном месте:
+Keep API conversion in one place. For example:
 
 ```ts
-// Пример: сырой ответ API -> UniverseObject
 const item: UniverseObject = {
   id: raw.pl_name,
   name: raw.pl_name,
   type: 'exoplanet',
-  description: 'Описание из проверенного источника',
+  description: 'Description from a verified source',
   mass: raw.pl_bmasse ?? null,
   radius: raw.pl_rade ?? null,
   distanceFromSun: null,
@@ -67,23 +65,23 @@ const item: UniverseObject = {
 }
 ```
 
-## Работающие функции
+## Features
 
-- 3D-сцена Солнечной системы с Солнцем, восьмью планетами, Луной и Плутоном
-- Орбиты, названия, выборочный масштаб и подсветка объектов
-- Плавный перелёт камеры к выбранному объекту
-- Управление мышью и тач-жестами через OrbitControls
-- Информационная панель с описанием и источниками
-- Поиск с автодополнением
-- Фильтры типов объектов
-- Режимы звёзд/созвездий, экзопланет и условного Млечного Пути
-- Адаптивный мобильный интерфейс
+- 3D Solar System with the Sun, eight planets, selected natural moons, and Pluto
+- Planetary and moon orbits, object labels, visual/realistic scale toggle, and selection highlight
+- Smooth camera transitions to selected objects
+- Mouse, keyboard, and touch camera controls
+- Object information panels with descriptions and sources
+- Search with autocomplete
+- Object-type filters
+- Star and constellation, exoplanet, and illustrative Milky Way views
+- Responsive mobile interface
 
-## Улучшения
+## Potential improvements
 
-- Истинные орбиты и даты JPL Horizons
-- Текстуры планет и загрузка иллюстраций NASA
-- Больше спутников и карликовых планет
-- Границы созвездий и звёздные каталоги
-- NASA Exoplanet Archive API и кеширование
-- Кластеризация удалённых объектов
+- Accurate ephemerides from JPL Horizons
+- Planet textures and NASA imagery
+- More moons and dwarf planets
+- Constellation boundaries and larger star catalogues
+- NASA Exoplanet Archive API integration and caching
+- Clustering for distant objects

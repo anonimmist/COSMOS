@@ -301,9 +301,9 @@ function Galaxy() {
       <points geometry={geometry}>
         <pointsMaterial size={0.13} vertexColors transparent opacity={0.9} sizeAttenuation depthWrite={false} />
       </points>
-      <ObjectSphere item={{ ...catalogue.find((item) => item.id === 'sun')!, id: 'solar-location', name: 'Солнечная система', position: { x: 18, y: 0.2, z: 5 }, radiusVisual: 0.55, type: 'star' }} />
+      <ObjectSphere item={{ ...catalogue.find((item) => item.id === 'sun')!, id: 'solar-location', name: 'Solar System', position: { x: 18, y: 0.2, z: 5 }, radiusVisual: 0.55, type: 'star' }} />
       <Html position={[18, 1.1, 5]} center distanceFactor={20}>
-        <div className="galaxy-label"><span>☀</span> Солнечная система</div>
+        <div className="galaxy-label"><span>☀</span> Solar System</div>
       </Html>
       <mesh>
         <sphereGeometry args={[1.15, 24, 24]} />

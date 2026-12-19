@@ -8,21 +8,21 @@ import { useUniverseStore, type CameraPreset, type ViewMode } from './store/useU
 const catalogue = [...objects, ...moons] as UniverseObject[]
 
 const typeNames: Record<ObjectType, string> = {
-  star: 'Звезда',
-  planet: 'Планета',
-  moon: 'Спутник',
-  dwarfPlanet: 'Карликовая планета',
-  constellation: 'Созвездие',
-  exoplanet: 'Экзопланета',
-  asteroid: 'Астероид',
-  comet: 'Комета',
+  star: 'Star',
+  planet: 'Planet',
+  moon: 'Moon',
+  dwarfPlanet: 'Dwarf planet',
+  constellation: 'Constellation',
+  exoplanet: 'Exoplanet',
+  asteroid: 'Asteroid',
+  comet: 'Comet',
 }
 
 const modeNames: Record<ViewMode, string> = {
-  solar: 'Солнечная система',
-  galaxy: 'Млечный Путь',
-  stars: 'Звёзды',
-  exoplanets: 'Экзопланеты',
+  solar: 'Solar System',
+  galaxy: 'Milky Way',
+  stars: 'Stars & constellations',
+  exoplanets: 'Exoplanets',
 }
 
 function SearchBox() {
@@ -54,8 +54,8 @@ function SearchBox() {
         value={searchQuery}
         onFocus={() => setOpen(true)}
         onChange={(event) => { setSearchQuery(event.target.value); setOpen(true) }}
-        placeholder="Поиск по космосу"
-        aria-label="Поиск объекта"
+        placeholder="Search the cosmos"
+        aria-label="Search objects"
       />
       {open && searchQuery && (
         <div className="search-results">
@@ -64,7 +64,7 @@ function SearchBox() {
               <span className={`result-dot ${item.type}`} />
               <span><strong>{item.name}</strong><small>{typeNames[item.type]}</small></span>
             </button>
-          )) : <div className="no-results">Ничего не найдено</div>}
+          )) : <div className="no-results">No results found</div>}
         </div>
       )}
     </div>
@@ -78,19 +78,19 @@ function InfoPanel() {
   if (!item) return null
 
   const rows = [
-    ['Масса', item.mass],
-    ['Радиус / диаметр', item.radius],
-    ['Расстояние от Солнца', item.distanceFromSun],
-    ['Расстояние от Земли', item.distanceFromEarth],
-    ['Орбитальный период', item.orbitalPeriod],
-    ['Период вращения', item.rotationPeriod],
-    ['Температура', item.temperature],
-    ['Год открытия', item.discoveredYear],
+    ['Mass', item.mass],
+    ['Radius / diameter', item.radius],
+    ['Distance from Sun', item.distanceFromSun],
+    ['Distance from Earth', item.distanceFromEarth],
+    ['Orbital period', item.orbitalPeriod],
+    ['Rotation period', item.rotationPeriod],
+    ['Temperature', item.temperature],
+    ['Discovery year', item.discoveredYear],
   ].filter(([, value]) => value !== null)
 
   return (
     <aside className="info-panel">
-      <button className="close-panel" onClick={() => selectObject(null)} aria-label="Закрыть">×</button>
+      <button className="close-panel" onClick={() => selectObject(null)} aria-label="Close">×</button>
       <div className="object-kicker">{typeNames[item.type]}</div>
       <h2>{item.name}</h2>
       {item.imageUrl
@@ -103,16 +103,16 @@ function InfoPanel() {
         {rows.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
         ))}
-        {!rows.length && <div><dt>Данные</dt><dd>Нет точных данных</dd></div>}
+        {!rows.length && <div><dt>Data</dt><dd>No precise data available</dd></div>}
       </dl>
       {item.facts.length > 0 && (
         <div className="facts">
-          <h3>Интересные факты</h3>
+          <h3>Interesting facts</h3>
           {item.facts.map((fact) => <p key={fact}>• {fact}</p>)}
         </div>
       )}
       <div className="sources">
-        <span>Источники</span>
+        <span>Sources</span>
         {item.sources.map((source) => <p key={source}>{source}</p>)}
       </div>
     </aside>
@@ -138,25 +138,25 @@ export default function App() {
 
   const filters: ObjectType[] = ['planet', 'moon', 'star', 'constellation', 'exoplanet', 'dwarfPlanet']
   const cameraPresets: { id: CameraPreset; label: string }[] = [
-    { id: 'perspective', label: 'Перспектива' },
-    { id: 'top', label: 'Сверху' },
-    { id: 'side', label: 'Сбоку' },
+    { id: 'perspective', label: '3D View' },
+    { id: 'top', label: 'Top' },
+    { id: 'side', label: 'Side' },
   ]
 
   return (
     <main className="app-shell">
       <UniverseScene />
       <header className="topbar">
-        <div className="brand"><span className="brand-mark">◉</span><div><strong>Космический</strong><small>АТЛАС</small></div></div>
+        <div className="brand"><span className="brand-mark">◉</span><div><strong>Cosmic</strong><small>ATLAS</small></div></div>
         <SearchBox />
-        <button className="filter-button" onClick={() => setFiltersOpen((value) => !value)} aria-label="Фильтры">
+        <button className="filter-button" onClick={() => setFiltersOpen((value) => !value)} aria-label="Filters">
           <svg viewBox="0 0 24 24"><path d="M3 5h18v2H3V5Zm3 6h12v2H6v-2Zm4 6h4v2h-4v-2Z"/></svg>
-          <span>Фильтры</span>
+          <span>Filters</span>
           {activeFilters.length > 0 && <b>{activeFilters.length}</b>}
         </button>
       </header>
 
-      <nav className="mode-nav" aria-label="Режимы просмотра">
+      <nav className="mode-nav" aria-label="Viewing modes">
         {(Object.keys(modeNames) as ViewMode[]).map((modeKey) => (
           <button key={modeKey} className={mode === modeKey ? 'active' : ''} onClick={() => setMode(modeKey)}>
             {modeNames[modeKey]}
@@ -166,7 +166,7 @@ export default function App() {
 
       {filtersOpen && (
         <div className="filter-panel">
-          <div className="filter-heading"><strong>Показывать</strong><button onClick={() => setFiltersOpen(false)}>×</button></div>
+          <div className="filter-heading"><strong>Show</strong><button onClick={() => setFiltersOpen(false)} aria-label="Close filters">×</button></div>
           {filters.map((type) => (
             <button key={type} className={activeFilters.includes(type) ? 'active' : ''} onClick={() => toggleFilter(type)}>
               <span className={`filter-dot ${type}`} />{typeNames[type]}
@@ -176,28 +176,28 @@ export default function App() {
       )}
 
       <div className="control-stack">
-        <button className="icon-button" onClick={resetCamera} title="Сбросить камеру" aria-label="Сбросить камеру">
+        <button className="icon-button" onClick={resetCamera} title="Reset camera" aria-label="Reset camera">
           <svg viewBox="0 0 24 24"><path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-4.58 7H5.33A7 7 0 1 0 12 5Z"/></svg>
         </button>
-        <button className={`toggle-button ${showOrbits ? 'active' : ''}`} onClick={() => setShowOrbits(!showOrbits)} title="Орбиты">
+        <button className={`toggle-button ${showOrbits ? 'active' : ''}`} onClick={() => setShowOrbits(!showOrbits)} title="Toggle orbits" aria-label="Toggle orbits">
           <svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="5" fill="none" stroke="currentColor" strokeWidth="1.5"/><circle cx="12" cy="12" r="2"/></svg>
         </button>
-        <button className={`toggle-button ${showLabels ? 'active' : ''}`} onClick={() => setShowLabels(!showLabels)} title="Названия">
+        <button className={`toggle-button ${showLabels ? 'active' : ''}`} onClick={() => setShowLabels(!showLabels)} title="Toggle labels" aria-label="Toggle labels">
           <svg viewBox="0 0 24 24"><path d="M4 5h16v10H8l-4 4V5Zm3 4h10v2H7V9Zm0 4h7v2H7v-2Z"/></svg>
         </button>
       </div>
 
-      <div className="move-pad" aria-label="Перемещение камеры">
-        <span>ПЕРЕМЕЩЕНИЕ</span>
+      <div className="move-pad" aria-label="Camera movement">
+        <span>MOVE CAMERA</span>
         <div>
-          <button onClick={() => panCamera(0, 1)} aria-label="Передвинуть вверх">↑</button>
-          <button onClick={() => panCamera(-1, 0)} aria-label="Передвинуть влево">←</button>
-          <button onClick={() => panCamera(1, 0)} aria-label="Передвинуть вправо">→</button>
-          <button onClick={() => panCamera(0, -1)} aria-label="Передвинуть вниз">↓</button>
+          <button onClick={() => panCamera(0, 1)} aria-label="Move up">↑</button>
+          <button onClick={() => panCamera(-1, 0)} aria-label="Move left">←</button>
+          <button onClick={() => panCamera(1, 0)} aria-label="Move right">→</button>
+          <button onClick={() => panCamera(0, -1)} aria-label="Move down">↓</button>
         </div>
       </div>
 
-      <div className="camera-views" aria-label="Ракурс камеры">
+      <div className="camera-views" aria-label="Camera views">
         {cameraPresets.map((preset) => (
           <button
             key={preset.id}
@@ -210,17 +210,17 @@ export default function App() {
       </div>
 
       <button className="scale-toggle" onClick={() => setRealisticScale(!realisticScale)}>
-        <span className={!realisticScale ? 'active' : ''}>Красивый масштаб</span>
+        <span className={!realisticScale ? 'active' : ''}>Visual scale</span>
         <i><b className={realisticScale ? 'right' : ''}/></i>
-        <span className={realisticScale ? 'active' : ''}>Реалистичный</span>
+        <span className={realisticScale ? 'active' : ''}>Realistic</span>
       </button>
 
       <div className="hint">
-        <span>Вращение <b>перетаскивание</b></span>
+        <span>Rotate <b>drag</b></span>
         <i />
-        <span>Панорама <b>WASD / ←↑↓→</b></span>
+        <span>Pan <b>WASD / ←↑↓→</b></span>
         <i />
-        <span>Тач <b>1 палец: вращение · 2: зум / панорама</b></span>
+        <span>Touch <b>1 finger: rotate · 2: zoom / pan</b></span>
       </div>
 
       <InfoPanel />
