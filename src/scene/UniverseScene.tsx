@@ -516,7 +516,7 @@ function CameraRig() {
     const keys = pressedKeys.current
     const moveX = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'))
     const moveY = Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown'))
-    if (moveX || moveY) pan(moveX * delta * 0.5, moveY * delta * 0.5)
+    if (mode !== 'earthSky' && (moveX || moveY)) pan(moveX * delta * 0.5, moveY * delta * 0.5)
 
     if (selectedId && mode !== 'earthSky') {
       const item = catalogue.find((object) => object.id === selectedId)
@@ -535,6 +535,7 @@ function CameraRig() {
       minDistance={1.5}
       maxDistance={190}
       enablePan={mode !== 'earthSky'}
+      maxPolarAngle={mode === 'earthSky' ? Math.PI / 2 - 0.02 : Math.PI}
       screenSpacePanning
       rotateSpeed={0.28}
       zoomSpeed={0.75}

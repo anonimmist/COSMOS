@@ -46,7 +46,7 @@ The 88 constellation names and star-line coordinates are stored locally in `src/
 - 3D Solar System with the Sun, eight planets, selected natural moons, and Pluto
 - Earth with procedural continents, surface relief, moving cloud cover, and an atmospheric glow
 - The International Space Station in an animated, schematic Earth orbit
-- A detailed nighttime city-park view with all 88 IAU constellations and a searchable field guide
+- A nighttime city-park and street scene with unconnected stars, all 88 IAU constellations, and a searchable field guide
 - Planetary and moon orbits, object labels, visual/realistic scale toggle, and selection highlight
 - Smooth camera transitions to selected objects
 - Mouse, keyboard, and touch camera controls

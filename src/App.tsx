@@ -246,17 +246,12 @@ function ConstellationSketch({ feature }: { feature: ConstellationFeature }) {
     12 + ((ra - minRa) / Math.max(maxRa - minRa, 0.001)) * 176,
     88 - ((dec - minDec) / Math.max(maxDec - minDec, 0.001)) * 76,
   ]
-  const paths = feature.segments.map((segment) => segment.map((point, index) => {
-    const [x, y] = mapPoint(point)
-    return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`
-  }).join(' '))
   const uniqueStars = new Map<string, number[]>()
   feature.segments.flat().forEach((point) => uniqueStars.set(point.join(','), point))
 
   return (
     <svg viewBox="0 0 200 100" role="img" aria-label={`${feature.name} star pattern`}>
       <path d="M10 15h180M10 50h180M10 85h180M20 8v84M100 8v84M180 8v84" className="chart-grid" />
-      {paths.map((path, index) => <path key={index} d={path} className="chart-lines" />)}
       {[...uniqueStars.values()].map((point) => {
         const [x, y] = mapPoint(point)
         return <circle key={point.join(',')} cx={x} cy={y} r="1.8" className="chart-star" />
@@ -290,7 +285,6 @@ function ConstellationNotebook() {
 
   if (mode !== 'earthSky' || (selectedId && !selectedFeature)) return null
 
-  const lineCount = selectedFeature?.segments.length ?? 0
   const starCount = selectedFeature ? new Set(selectedFeature.segments.flat().map((point) => point.join(','))).size : 0
 
   return (
@@ -308,7 +302,7 @@ function ConstellationNotebook() {
             {collapsed ? 'Open' : 'Hide'}
           </button>
         </div>
-        <p>Rotate the sky to explore the full celestial sphere. Only part of it is above the horizon at once.</p>
+        <p>Stars are unconnected so you can trace the patterns yourself. Rotate to explore the sky; only part is above the horizon at once.</p>
       </div>
       {!collapsed && (
         <>
@@ -336,7 +330,6 @@ function ConstellationNotebook() {
               <h3>{selectedFeature.name}</h3>
               <div className="constellation-chart"><ConstellationSketch feature={selectedFeature} /></div>
               <dl className="object-data">
-                <div><dt>Star-line groups</dt><dd>{lineCount}</dd></div>
                 <div><dt>Mapped star positions</dt><dd>{starCount}</dd></div>
               </dl>
               <div className="facts">

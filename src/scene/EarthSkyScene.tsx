@@ -1,4 +1,4 @@
-import { Html, Line } from '@react-three/drei'
+import { Html } from '@react-three/drei'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { constellationFeatures, constellationObjectId } from '../data/constellationCatalog'
@@ -33,7 +33,6 @@ function NightSky() {
 function ConstellationSky() {
   const selectedId = useUniverseStore((state) => state.selectedId)
   const showLabels = useUniverseStore((state) => state.showLabels)
-  const selectObject = useUniverseStore((state) => state.selectObject)
   const starGeometry = useMemo(() => {
     const positions = new Map<string, THREE.Vector3>()
     constellationFeatures.forEach((feature) => {
@@ -72,33 +71,13 @@ function ConstellationSky() {
       <points geometry={starGeometry} raycast={() => null}>
         <pointsMaterial color="#dbe9ff" size={0.72} sizeAttenuation transparent opacity={0.9} depthWrite={false} />
       </points>
-      {constellationFeatures.map((feature) => {
-        const id = constellationObjectId(feature.id)
-        const selected = id === selectedId
-        return (
-          <group key={feature.id}>
-            {feature.segments.map((segment, index) => (
-              <Line
-                key={`${feature.id}-${index}`}
-                points={segment.map((point) => skyPoint(point))}
-                color={selected ? '#b5e3ff' : '#7395c3'}
-                lineWidth={selected ? 1.4 : 0.55}
-                transparent
-                opacity={selected ? 0.95 : 0.3}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  selectObject(id)
-                }}
-              />
-            ))}
-            {showLabels && selected && (
-              <Html position={skyPoint(feature.segments[0][0], SKY_RADIUS - 1).toArray()} center distanceFactor={95}>
-                <div className="sky-constellation-label">{feature.name}</div>
-              </Html>
-            )}
-          </group>
+      {showLabels && constellationFeatures.map((feature) => (
+        constellationObjectId(feature.id) === selectedId && (
+          <Html key={feature.id} position={skyPoint(feature.segments[0][0], SKY_RADIUS - 1).toArray()} center distanceFactor={95}>
+            <div className="sky-constellation-label">{feature.name}</div>
+          </Html>
         )
-      })}
+      ))}
     </group>
   )
 }
@@ -107,8 +86,8 @@ let sharedWindowsTexture: THREE.CanvasTexture | null = null
 function getWindowsTexture() {
   if (sharedWindowsTexture) return sharedWindowsTexture
   const canvas = document.createElement('canvas')
-  canvas.width = 128
-  canvas.height = 256
+  canvas.width = 192
+  canvas.height = 384
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Unable to create the city-window texture.')
   let seed = 814
@@ -116,12 +95,19 @@ function getWindowsTexture() {
     seed = (seed * 1664525 + 1013904223) >>> 0
     return seed / 4294967296
   }
-  for (let y = 8; y < 250; y += 14) {
-    for (let x = 7; x < 124; x += 13) {
+  for (let y = 9; y < 380; y += 24) {
+    for (let x = 8; x < 188; x += 24) {
+      context.globalAlpha = 0.72
+      context.strokeStyle = '#09111b'
+      context.lineWidth = 2
+      context.strokeRect(x, y, 15, 17)
       if (random() > 0.58) {
         context.fillStyle = random() > 0.22 ? '#bd9862' : '#789bb5'
-        context.globalAlpha = 0.28 + random() * 0.48
-        context.fillRect(x, y, 5, 7)
+        context.globalAlpha = 0.35 + random() * 0.55
+        context.fillRect(x + 2, y + 2, 11, 12)
+        context.globalAlpha = 0.32
+        context.fillStyle = '#f6d69d'
+        context.fillRect(x + 2, y + 2, 11, 1)
       }
     }
   }
@@ -129,6 +115,78 @@ function getWindowsTexture() {
   sharedWindowsTexture = new THREE.CanvasTexture(canvas)
   sharedWindowsTexture.colorSpace = THREE.SRGBColorSpace
   return sharedWindowsTexture
+}
+
+let sharedPavingTexture: THREE.CanvasTexture | null = null
+function getPavingTexture() {
+  if (sharedPavingTexture) return sharedPavingTexture
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 256
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Unable to create the paving texture.')
+  context.fillStyle = '#252b2e'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+
+  let seed = 927
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  for (let row = 0; row < 10; row++) {
+    const offset = row % 2 ? -32 : 0
+    for (let column = -1; column < 5; column++) {
+      const x = column * 64 + offset
+      const y = row * 26
+      const shade = 43 + Math.floor(random() * 24)
+      context.fillStyle = `rgb(${shade}, ${shade + 2}, ${shade + 3})`
+      context.fillRect(x + 1, y + 1, 62, 24)
+      context.fillStyle = 'rgba(190, 201, 202, 0.045)'
+      context.fillRect(x + 3, y + 3, 58, 1)
+    }
+  }
+  for (let speck = 0; speck < 2400; speck++) {
+    const shade = random() > 0.5 ? 210 : 5
+    context.fillStyle = `rgba(${shade}, ${shade}, ${shade}, ${random() * 0.09})`
+    context.fillRect(random() * canvas.width, random() * canvas.height, 1, 1)
+  }
+  sharedPavingTexture = new THREE.CanvasTexture(canvas)
+  sharedPavingTexture.colorSpace = THREE.SRGBColorSpace
+  sharedPavingTexture.wrapS = THREE.RepeatWrapping
+  sharedPavingTexture.wrapT = THREE.RepeatWrapping
+  sharedPavingTexture.repeat.set(3, 20)
+  sharedPavingTexture.anisotropy = 8
+  return sharedPavingTexture
+}
+
+let sharedAsphaltTexture: THREE.CanvasTexture | null = null
+function getAsphaltTexture() {
+  if (sharedAsphaltTexture) return sharedAsphaltTexture
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 256
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Unable to create the asphalt texture.')
+  context.fillStyle = '#24292c'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  let seed = 1529
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  for (let speck = 0; speck < 14000; speck++) {
+    const shade = random() > 0.5 ? 195 : 8
+    context.fillStyle = `rgba(${shade}, ${shade}, ${shade}, ${random() * 0.12})`
+    const size = random() > 0.985 ? 2 : 1
+    context.fillRect(random() * canvas.width, random() * canvas.height, size, size)
+  }
+  sharedAsphaltTexture = new THREE.CanvasTexture(canvas)
+  sharedAsphaltTexture.colorSpace = THREE.SRGBColorSpace
+  sharedAsphaltTexture.wrapS = THREE.RepeatWrapping
+  sharedAsphaltTexture.wrapT = THREE.RepeatWrapping
+  sharedAsphaltTexture.repeat.set(8, 1)
+  sharedAsphaltTexture.anisotropy = 4
+  return sharedAsphaltTexture
 }
 
 function Tree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
@@ -179,6 +237,47 @@ function Bench({ position, rotation = 0 }: { position: [number, number, number];
   )
 }
 
+function StreetCar({ position, color, rotation = 0 }: {
+  position: [number, number, number]
+  color: string
+  rotation?: number
+}) {
+  const wheels: Array<[number, number, number]> = [
+    [-1.28, 0.34, -0.88], [-1.28, 0.34, 0.88], [1.28, 0.34, -0.88], [1.28, 0.34, 0.88],
+  ]
+
+  return (
+    <group position={position} rotation={[0, rotation, 0]}>
+      <mesh position={[0, 0.62, 0]} castShadow>
+        <boxGeometry args={[4.3, 0.72, 1.78]} />
+        <meshStandardMaterial color={color} metalness={0.48} roughness={0.42} />
+      </mesh>
+      <mesh position={[-0.12, 1.12, 0]} castShadow>
+        <boxGeometry args={[2.35, 0.63, 1.42]} />
+        <meshStandardMaterial color="#15222b" metalness={0.32} roughness={0.28} />
+      </mesh>
+      {wheels.map(([x, y, z], index) => (
+        <mesh key={index} position={[x, y, z]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.34, 0.34, 0.16, 12]} />
+          <meshStandardMaterial color="#101316" roughness={0.94} />
+        </mesh>
+      ))}
+      {[-0.57, 0.57].map((z) => (
+        <group key={z}>
+          <mesh position={[2.16, 0.66, z]}>
+            <boxGeometry args={[0.035, 0.18, 0.3]} />
+            <meshBasicMaterial color="#fff1c4" />
+          </mesh>
+          <mesh position={[-2.16, 0.68, z]}>
+            <boxGeometry args={[0.035, 0.16, 0.28]} />
+            <meshBasicMaterial color="#d34d40" />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
 function ParkLamp({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
@@ -221,6 +320,8 @@ function CityBuilding({ position, width, height, depth }: {
 }
 
 function ParkEnvironment() {
+  const paving = useMemo(getPavingTexture, [])
+  const asphalt = useMemo(getAsphaltTexture, [])
   const trees: Array<[number, number, number, number]> = [
     [-2.9, 0, -5.5, 0.88], [2.9, 0, -6.5, 0.9], [-4.4, 0, -12, 0.95], [4.7, 0, -14, 1],
     [-10, 0, -28, 1], [11, 0, -30, 1.08], [-17, 0, -40, 1.15], [18, 0, -42, 1],
@@ -237,20 +338,42 @@ function ParkEnvironment() {
         <planeGeometry args={[140, 150]} />
         <meshStandardMaterial color="#1c2a22" emissive="#111a13" emissiveIntensity={0.62} roughness={1} />
       </mesh>
-      <mesh position={[0, -0.075, -30]} receiveShadow>
-        <boxGeometry args={[4.2, 0.16, 84]} />
-        <meshStandardMaterial color="#4c504d" emissive="#202321" emissiveIntensity={0.55} roughness={0.94} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.08, -58]} receiveShadow>
+        <planeGeometry args={[140, 12]} />
+        <meshStandardMaterial map={asphalt} color="#b4b6b5" roughness={0.98} />
       </mesh>
-      <mesh position={[0, 0.015, -30]} receiveShadow>
-        <boxGeometry args={[3.55, 0.025, 82]} />
-        <meshStandardMaterial color="#676861" emissive="#292a24" emissiveIntensity={0.58} roughness={0.9} />
+      {[-50.5, -65.5].map((z) => (
+        <mesh key={z} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.073, z]} receiveShadow>
+          <planeGeometry args={[140, 3]} />
+          <meshStandardMaterial map={paving} color="#c2c1b9" roughness={0.94} />
+        </mesh>
+      ))}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, -30]} receiveShadow>
+        <planeGeometry args={[3.55, 82]} />
+        <meshStandardMaterial map={paving} color="#d0cec5" roughness={0.94} />
       </mesh>
+      {[-2, 2].map((x) => (
+        <mesh key={x} position={[x, -0.015, -30]} receiveShadow>
+          <boxGeometry args={[0.16, 0.16, 84]} />
+          <meshStandardMaterial color="#6e7777" roughness={0.86} />
+        </mesh>
+      ))}
+      {Array.from({ length: 16 }, (_, index) => (
+        <mesh key={`lane-${index}`} position={[-52.5 + index * 7, -0.068, -58]}>
+          <boxGeometry args={[3.2, 0.012, 0.12]} />
+          <meshBasicMaterial color="#bcb7a5" transparent opacity={0.62} />
+        </mesh>
+      ))}
       {trees.map(([x, y, z, scale], index) => <Tree key={index} position={[x, y, z]} scale={scale} />)}
       <Bench position={[-2.8, 0, -5.2]} rotation={Math.PI / 2} />
       <Bench position={[2.8, 0, -9]} rotation={-Math.PI / 2} />
       <ParkLamp position={[-2.4, 0, -6]} />
       <ParkLamp position={[2.4, 0, -18]} />
       <ParkLamp position={[-2.4, 0, -31]} />
+      <ParkLamp position={[-28, 0, -51.5]} />
+      <ParkLamp position={[28, 0, -64.5]} />
+      <StreetCar position={[-16, 0, -60]} color="#384c55" />
+      <StreetCar position={[17, 0, -55]} color="#594a40" rotation={Math.PI} />
       {buildings.map(([x, y, z, width, height], index) => (
         <CityBuilding key={index} position={[x, y, z]} width={width} height={height} depth={7 + (index % 3)} />
       ))}
