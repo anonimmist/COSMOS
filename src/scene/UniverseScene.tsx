@@ -63,8 +63,8 @@ function traceLandPolygon(context: CanvasRenderingContext2D, polygon: LandPolygo
 
 async function createEarthTextures(): Promise<EarthTextures> {
   const landPolygons = await getLandPolygons()
-  const width = 1024
-  const height = 512
+  const width = 2048
+  const height = 1024
   const { canvas: surfaceCanvas, context: surface } = makeCanvas(width, height)
   const { canvas: heightCanvas, context: heightContext } = makeCanvas(width, height)
   const ocean = surface.createLinearGradient(0, 0, 0, height)
@@ -82,11 +82,11 @@ async function createEarthTextures(): Promise<EarthTextures> {
     return seed / 4294967296
   }
 
-  const { canvas: reliefCanvas, context: reliefContext } = makeCanvas(128, 128)
-  for (let patch = 0; patch < 420; patch++) {
+  const { canvas: reliefCanvas, context: reliefContext } = makeCanvas(256, 256)
+  for (let patch = 0; patch < 900; patch++) {
     reliefContext.fillStyle = random() > 0.5
-      ? `rgba(225, 214, 159, ${random() * 0.13})`
-      : `rgba(19, 50, 36, ${random() * 0.14})`
+      ? `rgba(225, 214, 159, ${random() * 0.2})`
+      : `rgba(19, 50, 36, ${random() * 0.2})`
     reliefContext.beginPath()
     reliefContext.ellipse(
       random() * reliefCanvas.width,
@@ -120,12 +120,12 @@ async function createEarthTextures(): Promise<EarthTextures> {
     const right = ((bounds.east + 180) / 360) * width
     const polar = absoluteLatitude >= 67
     const palette = polar
-      ? ['#dbe7e5', '#f0f1e9', '#b9cccb']
+      ? ['#e1ecea', '#fbfaf2', '#bfd5d8']
       : absoluteLatitude < 20
-        ? ['#5b8049', '#a28d58', '#46734b']
+        ? ['#557947', '#b39b61', '#3d7049']
         : absoluteLatitude < 42
-          ? ['#847c4e', '#a49a64', '#54784c']
-          : ['#547746', '#8e9b64', '#426b4a']
+          ? ['#6a8050', '#aaa06a', '#47754d']
+          : ['#638052', '#9fa578', '#507852']
 
     surface.save()
     traceLandPolygon(surface, polygon, width, height)
@@ -143,27 +143,27 @@ async function createEarthTextures(): Promise<EarthTextures> {
     surface.restore()
     traceLandPolygon(surface, polygon, width, height)
     surface.strokeStyle = polar ? 'rgba(236, 244, 241, 0.7)' : 'rgba(182, 199, 144, 0.55)'
-    surface.lineWidth = 0.65
+    surface.lineWidth = 1.2
     surface.stroke()
 
     traceLandPolygon(heightContext, polygon, width, height)
     heightContext.fillStyle = polar ? '#deded4' : '#a9b19a'
     heightContext.fill('evenodd')
     heightContext.strokeStyle = polar ? '#ecece4' : '#d1cdb5'
-    heightContext.lineWidth = 0.7
+    heightContext.lineWidth = 1.2
     heightContext.stroke()
   })
 
-  const arcticIce = surface.createLinearGradient(0, 0, 0, 28)
-  arcticIce.addColorStop(0, 'rgba(220, 239, 244, 0.72)')
+  const arcticIce = surface.createLinearGradient(0, 0, 0, 56)
+  arcticIce.addColorStop(0, 'rgba(230, 243, 246, 0.88)')
   arcticIce.addColorStop(1, 'rgba(220, 239, 244, 0)')
   surface.fillStyle = arcticIce
-  surface.fillRect(0, 0, width, 28)
-  const antarcticSeaIce = surface.createLinearGradient(0, height - 42, 0, height)
+  surface.fillRect(0, 0, width, 56)
+  const antarcticSeaIce = surface.createLinearGradient(0, height - 84, 0, height)
   antarcticSeaIce.addColorStop(0, 'rgba(216, 233, 236, 0)')
-  antarcticSeaIce.addColorStop(1, 'rgba(216, 233, 236, 0.68)')
+  antarcticSeaIce.addColorStop(1, 'rgba(224, 239, 241, 0.84)')
   surface.fillStyle = antarcticSeaIce
-  surface.fillRect(0, height - 42, width, 42)
+  surface.fillRect(0, height - 84, width, 84)
 
   const cloudResult = makeCanvas(width, height)
   let cloudSeed = 127
@@ -934,7 +934,7 @@ function ObjectSphere({ item, language }: { item: UniverseObject; language: Lang
         onPointerEnter={(event) => { event.stopPropagation(); setHovered(true); setHoveredStore(item.id); document.body.style.cursor = 'pointer' }}
         onPointerLeave={() => { setHovered(false); setHoveredStore(null); document.body.style.cursor = 'default' }}
       >
-        <sphereGeometry args={[radius, item.id === 'earth' ? 64 : item.type === 'star' ? 24 : 32, item.id === 'earth' ? 64 : item.type === 'star' ? 24 : 32]} />
+        <sphereGeometry args={[radius, item.id === 'earth' ? 96 : item.type === 'star' ? 24 : 32, item.id === 'earth' ? 96 : item.type === 'star' ? 24 : 32]} />
         {item.type === 'star'
           ? <meshBasicMaterial color={color} />
           : item.id === 'earth'

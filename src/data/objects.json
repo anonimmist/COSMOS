@@ -81,7 +81,7 @@
     "position": { "x": 8.4, "y": 0, "z": 0 },
     "orbit": { "parentBody": "sun", "semiMajorAxis": 8.4, "eccentricity": 0.017, "inclination": 0 },
     "color": "#287c9e",
-    "radiusVisual": 0.52
+    "radiusVisual": 0.66
   },
   {
     "id": "moon",
