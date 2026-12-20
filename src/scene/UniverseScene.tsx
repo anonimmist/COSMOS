@@ -535,7 +535,7 @@ function EarthMaterial() {
       map={textures.map}
       emissive="#ffffff"
       emissiveMap={textures.map}
-      emissiveIntensity={0.5}
+      emissiveIntensity={0.12}
       bumpMap={textures.bump}
       bumpScale={0.025}
       roughness={0.92}
