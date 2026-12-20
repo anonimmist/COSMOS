@@ -1,6 +1,6 @@
 import rawConstellations from './constellations.json'
-import moons from './moons.json'
 import objects from './objects.json'
+import { objectCatalogue } from './objectCatalog'
 import type { UniverseObject } from '../types/object'
 
 export interface ConstellationFeature {
@@ -63,7 +63,6 @@ const constellationObjects: UniverseObject[] = constellationFeatures.map((featur
 export const constellationCatalog = constellationObjects
 
 export const catalogue = [
-  ...objects.filter((item) => item.type !== 'constellation'),
-  ...moons,
+  ...objectCatalogue,
   ...constellationObjects,
 ] as UniverseObject[]

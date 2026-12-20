@@ -1,135 +1,64 @@
-import { useEffect, useMemo, useState } from 'react'
-import UniverseScene from './scene/UniverseScene'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { ObjectType, UniverseObject } from './types/object'
 import { useUniverseStore, type CameraPreset, type ViewMode } from './store/useUniverseStore'
-import { catalogue, constellationCatalog, constellationFeatures, constellationObjectId, type ConstellationFeature } from './data/constellationCatalog'
+import { objectCatalogue } from './data/objectCatalog'
+import { localizeObject, localizedObjectAliases, normalizeSearchText, localizeConstellationName, localizedConstellationAliases, type Language } from './data/localization'
+import { uiTranslations } from './data/uiTranslations'
 
-type Language = 'en' | 'ru'
-
-const translations = {
-  en: {
-    types: {
-      star: 'Star', planet: 'Planet', moon: 'Moon', dwarfPlanet: 'Dwarf planet',
-      constellation: 'Constellation', spacecraft: 'Spacecraft', asteroid: 'Asteroid', comet: 'Comet',
-    } satisfies Record<ObjectType, string>,
-    modes: { solar: 'Solar System', galaxy: 'Milky Way', earthSky: 'View from Earth' } satisfies Record<ViewMode, string>,
-    search: 'Search the cosmos',
-    searchObjects: 'Search objects',
-    noResults: 'No results found',
-    details: {
-      mass: 'Mass', radius: 'Radius / diameter', distanceFromSun: 'Distance from Sun',
-      distanceFromEarth: 'Distance from Earth', orbitalPeriod: 'Orbital period',
-      rotationPeriod: 'Rotation period', temperature: 'Temperature', discoveredYear: 'Discovery year',
-      data: 'Data', unavailable: 'No precise data available', facts: 'Interesting facts', sources: 'Sources',
-    },
-    close: 'Close',
-    filters: 'Filters',
-    show: 'Show',
-    closeFilters: 'Close filters',
-    viewingModes: 'Viewing modes',
-    resetCamera: 'Reset camera',
-    toggleOrbits: 'Toggle orbits',
-    toggleLabels: 'Toggle labels',
-    cameraMovement: 'Camera movement',
-    moveCamera: 'MOVE CAMERA',
-    moveUp: 'Move up',
-    moveLeft: 'Move left',
-    moveRight: 'Move right',
-    moveDown: 'Move down',
-    cameraViews: 'Camera views',
-    cameraPresets: { perspective: '3D View', top: 'Top', side: 'Side' } satisfies Record<CameraPreset, string>,
-    visualScale: 'Visual scale',
-    realistic: 'Realistic',
-    cityPark: 'City park · Night sky',
-    constellationGuide: 'Constellation field guide',
-    openGuide: 'Open constellation guide',
-    collapseGuide: 'Collapse constellation guide',
-    open: 'Open',
-    hide: 'Hide',
-    skyNote: 'The sky shows unconnected stars for you to find. The notebook connects constellation patterns; a full sky sweep takes 15 minutes.',
-    findConstellation: 'Find a constellation',
-    allConstellations: 'All 88 constellations',
-    noConstellations: 'No constellations found',
-    starPattern: 'star pattern',
-    starLineGroups: 'Star-line groups',
-    mappedStarPositions: 'Mapped star positions',
-    dataSources: 'Data sources',
-    skyAccuracy: 'The star patterns use catalogue coordinates, but this panorama is not adjusted for a specific city, date, or local sky conditions.',
-    language: 'Language',
-  },
-  ru: {
-    types: {
-      star: 'Звезда', planet: 'Планета', moon: 'Спутник', dwarfPlanet: 'Карликовая планета',
-      constellation: 'Созвездие', spacecraft: 'Космический аппарат', asteroid: 'Астероид', comet: 'Комета',
-    } satisfies Record<ObjectType, string>,
-    modes: { solar: 'Солнечная система', galaxy: 'Млечный Путь', earthSky: 'Вид с Земли' } satisfies Record<ViewMode, string>,
-    search: 'Поиск по космосу',
-    searchObjects: 'Поиск объектов',
-    noResults: 'Ничего не найдено',
-    details: {
-      mass: 'Масса', radius: 'Радиус / диаметр', distanceFromSun: 'Расстояние от Солнца',
-      distanceFromEarth: 'Расстояние от Земли', orbitalPeriod: 'Орбитальный период',
-      rotationPeriod: 'Период вращения', temperature: 'Температура', discoveredYear: 'Год открытия',
-      data: 'Данные', unavailable: 'Точные данные недоступны', facts: 'Интересные факты', sources: 'Источники',
-    },
-    close: 'Закрыть',
-    filters: 'Фильтры',
-    show: 'Показывать',
-    closeFilters: 'Закрыть фильтры',
-    viewingModes: 'Режимы просмотра',
-    resetCamera: 'Сбросить камеру',
-    toggleOrbits: 'Переключить орбиты',
-    toggleLabels: 'Переключить подписи',
-    cameraMovement: 'Управление камерой',
-    moveCamera: 'ДВИЖЕНИЕ КАМЕРЫ',
-    moveUp: 'Вверх',
-    moveLeft: 'Влево',
-    moveRight: 'Вправо',
-    moveDown: 'Вниз',
-    cameraViews: 'Ракурсы камеры',
-    cameraPresets: { perspective: '3D-вид', top: 'Сверху', side: 'Сбоку' } satisfies Record<CameraPreset, string>,
-    visualScale: 'Наглядный масштаб',
-    realistic: 'Реальный',
-    cityPark: 'Городской парк · Ночное небо',
-    constellationGuide: 'Атлас созвездий',
-    openGuide: 'Открыть атлас созвездий',
-    collapseGuide: 'Свернуть атлас созвездий',
-    open: 'Открыть',
-    hide: 'Скрыть',
-    skyNote: 'На небе звёзды показаны без соединений — найдите созвездия сами. В блокноте показаны их схемы; полный обзор неба занимает 15 минут.',
-    findConstellation: 'Найти созвездие',
-    allConstellations: 'Все 88 созвездий',
-    noConstellations: 'Созвездия не найдены',
-    starPattern: 'схема звёзд',
-    starLineGroups: 'Группы линий звёзд',
-    mappedStarPositions: 'Положения звёзд на схеме',
-    dataSources: 'Источники данных',
-    skyAccuracy: 'Схемы звёзд основаны на каталожных координатах. Панорама не привязана к конкретному городу, дате или местным условиям наблюдения.',
-    language: 'Язык',
-  },
-}
+const translations = uiTranslations
+const LazyUniverseScene = lazy(() => import('./scene/UniverseScene'))
+const LazyConstellationNotebook = lazy(() => import('./components/ConstellationNotebook'))
 
 function SearchBox({ language }: { language: Language }) {
   const text = translations[language]
   const [open, setOpen] = useState(false)
+  const [constellationMatches, setConstellationMatches] = useState<UniverseObject[]>([])
   const searchQuery = useUniverseStore((state) => state.searchQuery)
   const setSearchQuery = useUniverseStore((state) => state.setSearchQuery)
   const selectObject = useUniverseStore((state) => state.selectObject)
   const setMode = useUniverseStore((state) => state.setMode)
 
-  const matches = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    if (!query) return []
-    return catalogue.filter((item) => item.name.toLowerCase().includes(query)).slice(0, 7)
-  }, [searchQuery])
+  const normalizedQuery = normalizeSearchText(searchQuery)
+  const objectMatches = useMemo(() => {
+    if (!normalizedQuery) return []
+    return objectCatalogue.filter((item) => [item.name, ...localizedObjectAliases(item, 'ru')]
+      .some((name) => normalizeSearchText(name).includes(normalizedQuery)))
+      .slice(0, 7)
+  }, [language, normalizedQuery])
+  useEffect(() => {
+    let active = true
+    setConstellationMatches([])
+    if (!normalizedQuery || objectMatches.length) return () => { active = false }
+
+    void import('./data/constellationCatalog').then(({ constellationCatalog, constellationFeatures, constellationObjectId }) => {
+      if (!active) return
+      const featuresById = new Map(constellationFeatures.map((feature) => [constellationObjectId(feature.id), feature]))
+      const matches = constellationCatalog.filter((item) => {
+        const feature = featuresById.get(item.id)
+        if (!feature) return false
+        const localizedName = localizeConstellationName(feature.id, feature.name, 'ru')
+        const terms = [
+          feature.name, feature.officialName, feature.commonName, feature.genitive, feature.id,
+          localizedName, ...localizedConstellationAliases(feature.id, 'ru'),
+        ]
+        return terms.some((term) => normalizeSearchText(term).includes(normalizedQuery))
+      }).map((item) => {
+        const feature = featuresById.get(item.id)
+        return feature ? { ...item, name: localizeConstellationName(feature.id, feature.name, language) } : item
+      }).slice(0, 7)
+      setConstellationMatches(matches)
+    })
+    return () => { active = false }
+  }, [language, normalizedQuery, objectMatches.length])
 
   const choose = (item: UniverseObject) => {
     if (item.type === 'constellation' || (item.type === 'star' && item.id !== 'sun')) setMode('earthSky')
     else setMode('solar')
     selectObject(item.id)
-    setSearchQuery(item.name)
+    setSearchQuery(localizeObject(item, language).name)
     setOpen(false)
   }
+  const matches = objectMatches.length ? objectMatches : constellationMatches
 
   return (
     <div className="search-wrap">
@@ -146,7 +75,7 @@ function SearchBox({ language }: { language: Language }) {
           {matches.length ? matches.map((item) => (
             <button key={item.id} onClick={() => choose(item)}>
               <span className={`result-dot ${item.type}`} />
-              <span><strong>{item.name}</strong><small>{text.types[item.type]}</small></span>
+              <span><strong>{localizeObject(item, language).name}</strong><small>{text.types[item.type]}</small></span>
             </button>
           )) : <div className="no-results">{text.noResults}</div>}
         </div>
@@ -268,27 +197,28 @@ function InfoPanel({ language }: { language: Language }) {
   const selectedId = useUniverseStore((state) => state.selectedId)
   const mode = useUniverseStore((state) => state.mode)
   const selectObject = useUniverseStore((state) => state.selectObject)
-  const item = catalogue.find((object) => object.id === selectedId)
+  const item = objectCatalogue.find((object) => object.id === selectedId)
   if (!item || (mode === 'earthSky' && item.type === 'constellation')) return null
+  const localizedItem = localizeObject(item, language)
 
   const rows = [
-    [text.details.mass, item.mass],
-    [text.details.radius, item.radius],
-    [text.details.distanceFromSun, item.distanceFromSun],
-    [text.details.distanceFromEarth, item.distanceFromEarth],
-    [text.details.orbitalPeriod, item.orbitalPeriod],
-    [text.details.rotationPeriod, item.rotationPeriod],
-    [text.details.temperature, item.temperature],
-    [text.details.discoveredYear, item.discoveredYear],
+    [text.details.mass, localizedItem.mass],
+    [text.details.radius, localizedItem.radius],
+    [text.details.distanceFromSun, localizedItem.distanceFromSun],
+    [text.details.distanceFromEarth, localizedItem.distanceFromEarth],
+    [text.details.orbitalPeriod, localizedItem.orbitalPeriod],
+    [text.details.rotationPeriod, localizedItem.rotationPeriod],
+    [text.details.temperature, localizedItem.temperature],
+    [text.details.discoveredYear, localizedItem.discoveredYear],
   ].filter(([, value]) => value !== null)
 
   return (
     <aside className="info-panel">
       <button className="close-panel" onClick={() => selectObject(null)} aria-label={text.close}>×</button>
       <div className="object-kicker">{text.types[item.type]}</div>
-      <h2>{item.name}</h2>
+      <h2>{localizedItem.name}</h2>
       {item.imageUrl
-        ? <img className="object-image" src={item.imageUrl} alt={item.name} />
+        ? <img className="object-image" src={item.imageUrl} alt={localizedItem.name} />
         : item.id === 'earth'
           ? <EarthPreview />
           : item.id === 'moon'
@@ -298,150 +228,23 @@ function InfoPanel({ language }: { language: Language }) {
         : <div className="object-illustration" style={{ '--object-color': item.color ?? '#7da7ff' } as React.CSSProperties}>
             <span />
           </div>}
-      <p className="object-description">{item.description}</p>
+      <p className="object-description">{localizedItem.description}</p>
       <dl className="object-data">
         {rows.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
         ))}
         {!rows.length && <div><dt>{text.details.data}</dt><dd>{text.details.unavailable}</dd></div>}
       </dl>
-      {item.facts.length > 0 && (
+      {localizedItem.facts.length > 0 && (
         <div className="facts">
           <h3>{text.details.facts}</h3>
-          {item.facts.map((fact) => <p key={fact}>• {fact}</p>)}
+          {localizedItem.facts.map((fact) => <p key={fact}>• {fact}</p>)}
         </div>
       )}
       <div className="sources">
         <span>{text.details.sources}</span>
-        {item.sources.map((source) => <p key={source}>{source}</p>)}
+        {localizedItem.sources.map((source) => <p key={source}>{source}</p>)}
       </div>
-    </aside>
-  )
-}
-
-function ConstellationSketch({ feature, language }: { feature: ConstellationFeature; language: Language }) {
-  const text = translations[language]
-  const coordinates = feature.segments.flat()
-  const referenceRa = coordinates[0]?.[0] ?? 0
-  const projected = coordinates.map(([ra, dec]) => {
-    let unwrappedRa = ra
-    while (unwrappedRa - referenceRa > 180) unwrappedRa -= 360
-    while (unwrappedRa - referenceRa < -180) unwrappedRa += 360
-    return [unwrappedRa, dec] as const
-  })
-  const minRa = Math.min(...projected.map(([ra]) => ra))
-  const maxRa = Math.max(...projected.map(([ra]) => ra))
-  const minDec = Math.min(...projected.map(([, dec]) => dec))
-  const maxDec = Math.max(...projected.map(([, dec]) => dec))
-  const mapPoint = ([ra, dec]: number[]) => [
-    12 + ((ra - minRa) / Math.max(maxRa - minRa, 0.001)) * 176,
-    88 - ((dec - minDec) / Math.max(maxDec - minDec, 0.001)) * 76,
-  ]
-  const paths = feature.segments.map((segment) => segment.map((point, index) => {
-    const [x, y] = mapPoint(point)
-    return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`
-  }).join(' '))
-  const uniqueStars = new Map<string, number[]>()
-  feature.segments.flat().forEach((point) => uniqueStars.set(point.join(','), point))
-
-  return (
-    <svg viewBox="0 0 200 100" role="img" aria-label={`${feature.name} ${text.starPattern}`}>
-      <path d="M10 15h180M10 50h180M10 85h180M20 8v84M100 8v84M180 8v84" className="chart-grid" />
-      {paths.map((path, index) => <path key={index} d={path} className="chart-lines" />)}
-      {[...uniqueStars.values()].map((point) => {
-        const [x, y] = mapPoint(point)
-        return <circle key={point.join(',')} cx={x} cy={y} r="1.8" className="chart-star" />
-      })}
-    </svg>
-  )
-}
-
-function ConstellationNotebook({ language }: { language: Language }) {
-  const text = translations[language]
-  const mode = useUniverseStore((state) => state.mode)
-  const selectedId = useUniverseStore((state) => state.selectedId)
-  const selectObject = useUniverseStore((state) => state.selectObject)
-  const [query, setQuery] = useState('')
-  const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 900px)').matches)
-  const selectedFeature = constellationFeatures.find((feature) => constellationObjectId(feature.id) === selectedId)
-  const selectedObject = constellationCatalog.find((item) => item.id === selectedId)
-  const firstConstellation = constellationFeatures.find((feature) => feature.id === 'And') ?? constellationFeatures[0]
-  const filtered = useMemo(() => {
-    const normalized = query.trim().toLowerCase()
-    if (!normalized) return constellationFeatures
-    return constellationFeatures.filter((feature) =>
-      `${feature.name} ${feature.officialName} ${feature.commonName} ${feature.id}`.toLowerCase().includes(normalized),
-    )
-  }, [query])
-
-  useEffect(() => {
-    if (mode === 'earthSky' && !selectedId) {
-      selectObject(constellationObjectId(firstConstellation.id))
-    }
-  }, [firstConstellation, mode, selectedId, selectObject])
-
-  if (mode !== 'earthSky' || (selectedId && !selectedFeature)) return null
-
-  const starCount = selectedFeature ? new Set(selectedFeature.segments.flat().map((point) => point.join(','))).size : 0
-
-  return (
-    <aside className={`constellation-notebook ${collapsed ? 'collapsed' : ''}`}>
-      <div className="notebook-heading">
-        <div className="object-kicker">{text.cityPark}</div>
-        <div className="notebook-title">
-          <h2>{text.constellationGuide}</h2>
-          <button
-            className="notebook-collapse"
-            onClick={() => setCollapsed((value) => !value)}
-            aria-label={collapsed ? text.openGuide : text.collapseGuide}
-            aria-expanded={!collapsed}
-          >
-            {collapsed ? text.open : text.hide}
-          </button>
-        </div>
-        <p>{text.skyNote}</p>
-      </div>
-      {!collapsed && (
-        <>
-          <input
-            className="notebook-search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={text.findConstellation}
-            aria-label={text.findConstellation}
-          />
-          <div className="constellation-list" aria-label={text.allConstellations}>
-            {filtered.map((feature) => {
-              const id = constellationObjectId(feature.id)
-              return (
-                <button key={feature.id} className={selectedId === id ? 'active' : ''} onClick={() => selectObject(id)}>
-                  <span>{feature.name}</span><small>{feature.id}</small>
-                </button>
-              )
-            })}
-            {!filtered.length && <div className="no-results">{text.noConstellations}</div>}
-          </div>
-          {selectedFeature && selectedObject && (
-            <article className="constellation-entry">
-              <div className="entry-abbreviation">{selectedFeature.officialName} · {selectedFeature.id}</div>
-              <h3>{selectedFeature.name}</h3>
-              <div className="constellation-chart"><ConstellationSketch feature={selectedFeature} language={language} /></div>
-              <dl className="object-data">
-                <div><dt>{text.starLineGroups}</dt><dd>{selectedFeature.segments.length}</dd></div>
-                <div><dt>{text.mappedStarPositions}</dt><dd>{starCount}</dd></div>
-              </dl>
-              <div className="facts">
-                {selectedObject.facts.map((fact) => <p key={fact}>• {fact}</p>)}
-              </div>
-              <div className="sources">
-                <span>{text.dataSources}</span>
-                <p>IAU constellation list · D3-Celestial star-line data</p>
-              </div>
-              <p className="sky-accuracy-note">{text.skyAccuracy}</p>
-            </article>
-          )}
-        </>
-      )}
     </aside>
   )
 }
@@ -466,8 +269,16 @@ export default function App() {
   const setCameraPreset = useUniverseStore((state) => state.setCameraPreset)
   const panCamera = useUniverseStore((state) => state.panCamera)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [skyRotationPaused, setSkyRotationPaused] = useState(false)
+  const [skyRotationSpeed, setSkyRotationSpeed] = useState(1)
+  const [showTutorial, setShowTutorial] = useState(() => window.localStorage.getItem('cosmos-tutorial-complete') !== 'true')
   const isEarthSky = mode === 'earthSky'
   const text = translations[language]
+
+  const dismissTutorial = () => {
+    window.localStorage.setItem('cosmos-tutorial-complete', 'true')
+    setShowTutorial(false)
+  }
 
   useEffect(() => {
     window.localStorage.setItem('cosmos-language', language)
@@ -483,7 +294,13 @@ export default function App() {
 
   return (
     <main className="app-shell">
-      <UniverseScene language={language} />
+      <Suspense fallback={<div className="scene-loading" aria-hidden="true" />}>
+        <LazyUniverseScene
+          language={language}
+          skyRotationPaused={skyRotationPaused}
+          skyRotationSpeed={skyRotationSpeed}
+        />
+      </Suspense>
       <header className="topbar">
         <div className="brand"><span className="brand-mark">◉</span><div><strong>Cosmic</strong><small>ATLAS</small></div></div>
         <SearchBox language={language} />
@@ -571,7 +388,33 @@ export default function App() {
       </button>}
 
       <InfoPanel language={language} />
-      <ConstellationNotebook language={language} />
+      {isEarthSky && (
+        <Suspense fallback={null}>
+          <LazyConstellationNotebook
+            language={language}
+            text={text}
+            skyPaused={skyRotationPaused}
+            skySpeed={skyRotationSpeed}
+            onSkyPausedChange={setSkyRotationPaused}
+            onSkySpeedChange={setSkyRotationSpeed}
+          />
+        </Suspense>
+      )}
+      {showTutorial && (
+        <div className="tutorial-backdrop">
+          <section className="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+            <button className="tutorial-close" onClick={dismissTutorial} aria-label={text.tutorialClose}>×</button>
+            <div className="object-kicker">{text.tutorialTitle}</div>
+            <h2 id="tutorial-title">{text.tutorialIntro}</h2>
+            <div className="tutorial-steps">
+              <article><span>01</span><div><h3>{text.tutorialSearchTitle}</h3><p>{text.tutorialSearch}</p></div></article>
+              <article><span>02</span><div><h3>{text.tutorialSelectTitle}</h3><p>{text.tutorialSelect}</p></div></article>
+              <article><span>03</span><div><h3>{text.tutorialCameraTitle}</h3><p>{text.tutorialCamera}</p></div></article>
+            </div>
+            <button className="tutorial-dismiss" onClick={dismissTutorial}>{text.tutorialDismiss}</button>
+          </section>
+        </div>
+      )}
     </main>
   )
 }

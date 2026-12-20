@@ -1,12 +1,14 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Html, Line, OrbitControls, Stars } from '@react-three/drei'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import rawLandPolygons from '../data/land-polygons.json'
+import landPolygonsUrl from '../data/land-polygons.json?url'
 import type { UniverseObject } from '../types/object'
 import { useUniverseStore, type CameraPreset, type ViewMode } from '../store/useUniverseStore'
-import { catalogue } from '../data/constellationCatalog'
-import EarthSkyScene from './EarthSkyScene'
+import { objectCatalogue as catalogue } from '../data/objectCatalog'
+import { localizeObject, type Language } from '../data/localization'
+
+const EarthSkyScene = lazy(() => import('./EarthSkyScene'))
 
 const planetColors: Record<string, string> = {
   mercury: '#928b82',
@@ -22,7 +24,20 @@ const planetColors: Record<string, string> = {
 type LandCoordinate = number[]
 type LandPolygon = LandCoordinate[][]
 
-const landPolygons = (rawLandPolygons as { polygons: LandPolygon[] }).polygons
+interface EarthTextures {
+  map: THREE.CanvasTexture
+  bump: THREE.CanvasTexture
+  clouds: THREE.CanvasTexture
+}
+
+let landPolygonsPromise: Promise<LandPolygon[]> | null = null
+function getLandPolygons() {
+  landPolygonsPromise ??= fetch(landPolygonsUrl).then((response) => {
+    if (!response.ok) throw new Error(`Unable to load Earth coastline data (${response.status}).`)
+    return response.json() as Promise<{ polygons: LandPolygon[] }>
+  }).then((data) => data.polygons)
+  return landPolygonsPromise
+}
 
 function makeCanvas(width: number, height: number) {
   const canvas = document.createElement('canvas')
@@ -46,7 +61,8 @@ function traceLandPolygon(context: CanvasRenderingContext2D, polygon: LandPolygo
   })
 }
 
-function createEarthTextures() {
+async function createEarthTextures(): Promise<EarthTextures> {
+  const landPolygons = await getLandPolygons()
   const width = 1024
   const height = 512
   const { canvas: surfaceCanvas, context: surface } = makeCanvas(width, height)
@@ -186,10 +202,27 @@ function createEarthTextures() {
   return { map, bump, clouds }
 }
 
-let sharedEarthTextures: ReturnType<typeof createEarthTextures> | null = null
+let sharedEarthTextures: Promise<EarthTextures> | null = null
 function getEarthTextures() {
   sharedEarthTextures ??= createEarthTextures()
   return sharedEarthTextures
+}
+
+function useEarthTextures() {
+  const [textures, setTextures] = useState<EarthTextures | null>(null)
+  const [error, setError] = useState<Error | null>(null)
+  useEffect(() => {
+    let active = true
+    void getEarthTextures().then(
+      (loadedTextures) => { if (active) setTextures(loadedTextures) },
+      (cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause : new Error('Unable to load Earth textures.'))
+      },
+    )
+    return () => { active = false }
+  }, [])
+  if (error) throw error
+  return textures
 }
 
 const giantPlanetPalettes: Record<string, string[]> = {
@@ -358,7 +391,8 @@ function MoonMaterial() {
 }
 
 function EarthMaterial() {
-  const textures = useMemo(getEarthTextures, [])
+  const textures = useEarthTextures()
+  if (!textures) return <meshStandardMaterial color="#176185" roughness={0.92} />
   return (
     <meshStandardMaterial
       map={textures.map}
@@ -375,10 +409,11 @@ function EarthMaterial() {
 
 function EarthCloudLayer({ radius }: { radius: number }) {
   const mesh = useRef<THREE.Mesh>(null)
-  const textures = useMemo(getEarthTextures, [])
+  const textures = useEarthTextures()
   useFrame((_, delta) => {
     if (mesh.current) mesh.current.rotation.y += delta * 0.045
   })
+  if (!textures) return null
   return (
     <mesh ref={mesh} raycast={() => null}>
       <sphereGeometry args={[radius, 64, 64]} />
@@ -602,7 +637,7 @@ function OrbitRing({ radius, color = '#5e769b' }: { radius: number; color?: stri
   return <Line points={points} color={color} lineWidth={0.45} transparent opacity={0.42} />
 }
 
-function ObjectSphere({ item }: { item: UniverseObject }) {
+function ObjectSphere({ item, language }: { item: UniverseObject; language: Language }) {
   const mesh = useRef<THREE.Mesh>(null)
   const [hovered, setHovered] = useState(false)
   const selectedId = useUniverseStore((state) => state.selectedId)
@@ -676,21 +711,21 @@ function ObjectSphere({ item }: { item: UniverseObject }) {
       )}
       {showLabels && ((!selected && isHovered) || (selected && item.type !== 'spacecraft')) && (
         <Html position={[0, radius + 0.55, 0]} center distanceFactor={18} style={{ pointerEvents: 'none' }}>
-          <div className="object-label">{item.name}</div>
+          <div className="object-label">{localizeObject(item, language).name}</div>
         </Html>
       )}
     </group>
   )
 }
 
-function OrbitalObject({ item }: { item: UniverseObject }) {
+function OrbitalObject({ item, language }: { item: UniverseObject; language: Language }) {
   const orbitalGroup = useRef<THREE.Group>(null)
   const parent = catalogue.find((body) => body.id === item.orbit?.parentBody)
   useFrame((_, delta) => {
     if (parent && item.orbit && orbitalGroup.current) orbitalGroup.current.rotation.y += delta * ISS_ORBIT_ANGULAR_SPEED
   })
 
-  if (!parent || !item.orbit) return <ObjectSphere item={item} />
+  if (!parent || !item.orbit) return <ObjectSphere item={item} language={language} />
 
   const localItem: UniverseObject = {
     ...item,
@@ -708,12 +743,12 @@ function OrbitalObject({ item }: { item: UniverseObject }) {
       position={[parent.position.x, parent.position.y, parent.position.z]}
       rotation={[inclination, 0, 0]}
     >
-      <ObjectSphere item={localItem} />
+      <ObjectSphere item={localItem} language={language} />
     </group>
   )
 }
 
-function SolarSystem() {
+function SolarSystem({ language }: { language: Language }) {
   const showOrbits = useUniverseStore((state) => state.showOrbits)
   const activeFilters = useUniverseStore((state) => state.activeFilters)
   const solarObjects = catalogue.filter((item) =>
@@ -742,8 +777,8 @@ function SolarSystem() {
         )
       })}
       {visibleObjects.map((item) => item.type === 'spacecraft'
-        ? <OrbitalObject key={item.id} item={item} />
-        : <ObjectSphere key={item.id} item={item} />)}
+        ? <OrbitalObject key={item.id} item={item} language={language} />
+        : <ObjectSphere key={item.id} item={item} language={language} />)}
     </>
   )
 }
@@ -781,7 +816,7 @@ function Galaxy({ language }: { language: 'en' | 'ru' }) {
       <points geometry={geometry}>
         <pointsMaterial size={0.13} vertexColors transparent opacity={0.9} sizeAttenuation depthWrite={false} />
       </points>
-      <ObjectSphere item={{ ...catalogue.find((item) => item.id === 'sun')!, id: 'solar-location', name: solarSystemName, position: { x: 18, y: 0.2, z: 5 }, radiusVisual: 0.55, type: 'star' }} />
+      <ObjectSphere item={{ ...catalogue.find((item) => item.id === 'sun')!, id: 'solar-location', name: solarSystemName, position: { x: 18, y: 0.2, z: 5 }, radiusVisual: 0.55, type: 'star' }} language={language} />
       <Html position={[18, 1.1, 5]} center distanceFactor={20}>
         <div className="galaxy-label"><span>☀</span> {solarSystemName}</div>
       </Html>
@@ -794,7 +829,15 @@ function Galaxy({ language }: { language: 'en' | 'ru' }) {
   )
 }
 
-export default function UniverseScene({ language }: { language: 'en' | 'ru' }) {
+export default function UniverseScene({
+  language,
+  skyRotationPaused,
+  skyRotationSpeed,
+}: {
+  language: Language
+  skyRotationPaused: boolean
+  skyRotationSpeed: number
+}) {
   const mode = useUniverseStore((state) => state.mode)
 
   return (
@@ -810,9 +853,13 @@ export default function UniverseScene({ language }: { language: 'en' | 'ru' }) {
       {mode === 'earthSky'
         ? <Stars radius={104} depth={24} count={3000} factor={3.1} saturation={0.3} fade speed={0.05} />
         : <Stars radius={180} depth={90} count={mode === 'galaxy' ? 1300 : 4200} factor={3} saturation={0.45} fade speed={0.35} />}
-      {mode === 'solar' && <SolarSystem />}
+      {mode === 'solar' && <SolarSystem language={language} />}
       {mode === 'galaxy' && <Galaxy language={language} />}
-      {mode === 'earthSky' && <EarthSkyScene />}
+      {mode === 'earthSky' && (
+        <Suspense fallback={null}>
+          <EarthSkyScene paused={skyRotationPaused} speed={skyRotationSpeed} language={language} />
+        </Suspense>
+      )}
       <CameraRig />
     </Canvas>
   )

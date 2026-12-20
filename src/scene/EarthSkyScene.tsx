@@ -4,6 +4,7 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { constellationFeatures, constellationObjectId } from '../data/constellationCatalog'
 import { useUniverseStore } from '../store/useUniverseStore'
+import { localizeConstellationName, type Language } from '../data/localization'
 
 const EYE_HEIGHT = 1.7
 const SKY_RADIUS = 88
@@ -32,13 +33,15 @@ function NightSky() {
   )
 }
 
-function ConstellationSky() {
+function ConstellationSky({ paused, speed, language }: { paused: boolean; speed: number; language: Language }) {
   const skyRef = useRef<THREE.Group>(null)
+  const elapsedSeconds = useRef(0)
   const selectedId = useUniverseStore((state) => state.selectedId)
   const showLabels = useUniverseStore((state) => state.showLabels)
-  useFrame((state) => {
+  useFrame((state, delta) => {
     if (!skyRef.current) return
-    const phase = ((state.clock.elapsedTime % STAR_SWEEP_SECONDS) / STAR_SWEEP_SECONDS) * Math.PI * 2
+    if (!paused) elapsedSeconds.current += delta * speed
+    const phase = ((elapsedSeconds.current % STAR_SWEEP_SECONDS) / STAR_SWEEP_SECONDS) * Math.PI * 2
     skyRef.current.rotation.set(Math.sin(phase) * Math.PI / 2, phase, Math.sin(phase * 2) * 0.24)
   })
   const starGeometry = useMemo(() => {
@@ -82,7 +85,7 @@ function ConstellationSky() {
       {showLabels && constellationFeatures.map((feature) => (
         constellationObjectId(feature.id) === selectedId && (
           <Html key={feature.id} position={skyPoint(feature.segments[0][0], SKY_RADIUS - 1).toArray()} center distanceFactor={95}>
-            <div className="sky-constellation-label">{feature.name}</div>
+            <div className="sky-constellation-label">{localizeConstellationName(feature.id, feature.name, language)}</div>
           </Html>
         )
       ))}
@@ -457,12 +460,12 @@ function ParkEnvironment() {
   )
 }
 
-export default function EarthSkyScene() {
+export default function EarthSkyScene({ paused, speed, language }: { paused: boolean; speed: number; language: Language }) {
   return (
     <group>
       <NightSky />
       <ParkEnvironment />
-      <ConstellationSky />
+      <ConstellationSky paused={paused} speed={speed} language={language} />
     </group>
   )
 }

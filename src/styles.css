@@ -162,6 +162,26 @@ button { color: inherit; }
 .constellation-entry .sources { margin-top: 8px; }
 .sky-accuracy-note { margin: 8px 0 0; color: #71819a; font-size: 9px; line-height: 1.5; }
 
+.sky-motion-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 2px; }
+.sky-pause-button, .sky-speed-control button { min-height: 30px; border: 1px solid #ffffff14; border-radius: 9px; background: #ffffff08; color: #c4d2e7; font-size: 10px; cursor: pointer; }
+.sky-pause-button { display: flex; align-items: center; gap: 7px; padding: 0 9px; }
+.sky-pause-button span { color: #9dc8ff; font-weight: 700; }
+.sky-speed-control { display: flex; gap: 3px; padding: 3px; border: 1px solid #ffffff10; border-radius: 11px; background: #050a13; }
+.sky-speed-control button { min-height: 24px; min-width: 35px; border: 0; background: transparent; color: #8393aa; }
+.sky-speed-control button.active { background: #263d60; color: #eff5ff; }
+.sky-sweep-note { display: block; margin: 0 0 8px; color: #8292aa; font-size: 9px; }
+
+.tutorial-backdrop { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 18px; background: #02040bd9; backdrop-filter: blur(8px); }
+.tutorial-card { position: relative; width: min(520px, 100%); border: 1px solid #9fc5ff30; border-radius: 22px; background: linear-gradient(145deg, #111b2d, #070b16 76%); box-shadow: 0 26px 90px #000b; padding: 28px; }
+.tutorial-close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #ffffff0a; color: #a9bad1; font-size: 21px; cursor: pointer; }
+.tutorial-card h2 { max-width: 390px; margin: 8px 32px 18px 0; font-size: 21px; line-height: 1.35; }
+.tutorial-steps { display: grid; gap: 8px; }
+.tutorial-steps article { display: grid; grid-template-columns: 35px 1fr; gap: 10px; padding: 11px; border: 1px solid #ffffff0b; border-radius: 13px; background: #ffffff05; }
+.tutorial-steps article > span { color: #83b4f3; font-size: 11px; font-weight: 700; padding-top: 2px; }
+.tutorial-steps h3 { margin: 0 0 3px; font-size: 12px; }
+.tutorial-steps p { margin: 0; color: #a3b2c8; font-size: 11px; line-height: 1.5; }
+.tutorial-dismiss { width: 100%; min-height: 42px; margin-top: 16px; border: 1px solid #8dbaff55; border-radius: 13px; background: linear-gradient(90deg, #244a76, #172b4a); color: #edf5ff; font-weight: 700; cursor: pointer; }
+
 @media (max-width: 900px) {
   .topbar { left: 12px; right: 12px; top: 10px; grid-template-columns: 42px minmax(72px, 1fr) auto; gap: 6px; }
   .brand div { display: none; }
@@ -193,4 +213,7 @@ button { color: inherit; }
   .constellation-notebook.collapsed { bottom: 10px; max-height: 66px; padding: 10px 14px; }
   .constellation-list { max-height: 116px; }
   .constellation-chart { height: 88px; }
+  .tutorial-card { padding: 23px 18px 18px; border-radius: 18px; }
+  .tutorial-card h2 { font-size: 19px; }
+  .sky-motion-controls { flex-wrap: wrap; }
 }
