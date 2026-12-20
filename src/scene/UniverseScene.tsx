@@ -977,6 +977,8 @@ function ObjectSphere({ item, language }: { item: UniverseObject; language: Lang
       )}
       <mesh
         ref={mesh}
+        castShadow={item.type !== 'star'}
+        receiveShadow={item.type !== 'star'}
         onClick={(event) => { event.stopPropagation(); selectObject(item.id) }}
         onPointerEnter={(event) => { event.stopPropagation(); setHovered(true); setHoveredStore(item.id); document.body.style.cursor = 'pointer' }}
         onPointerLeave={() => { setHovered(false); setHoveredStore(null); document.body.style.cursor = 'default' }}
@@ -1011,7 +1013,18 @@ function ObjectSphere({ item, language }: { item: UniverseObject; language: Lang
       {item.id === 'saturn' && <SaturnRings radius={radius} />}
       {item.id === 'sun' && <SunCorona radius={radius} />}
       {item.type === 'star' && (
-        <pointLight color={item.color ?? '#ffffff'} intensity={item.id === 'sun' ? 12 : 0.12} distance={item.id === 'sun' ? 90 : 5} />
+        <pointLight
+          color={item.color ?? '#ffffff'}
+          intensity={item.id === 'sun' ? 12 : 0.12}
+          distance={item.id === 'sun' ? 90 : 5}
+          castShadow={item.id === 'sun'}
+          shadow-mapSize-width={512}
+          shadow-mapSize-height={512}
+          shadow-bias={-0.00015}
+          shadow-autoUpdate={false}
+          shadow-camera-near={0.1}
+          shadow-camera-far={90}
+        />
       )}
       {showLabels && ((!selected && isHovered) || (selected && item.type !== 'spacecraft')) && (
         <Html position={[0, radius + 0.55, 0]} center distanceFactor={18} style={{ pointerEvents: 'none' }}>
@@ -1146,6 +1159,7 @@ export default function UniverseScene({
 
   return (
     <Canvas
+      shadows="soft"
       dpr={[1, 1.5]}
       camera={{ position: mode === 'solar' ? [12, 18, 34] : mode === 'earthSky' ? [0, 1.7, 0] : [0, 24, 38], fov: 48, near: 0.1, far: 700 }}
       onPointerMissed={() => useUniverseStore.getState().selectObject(null)}
