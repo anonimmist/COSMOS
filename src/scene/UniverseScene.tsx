@@ -748,7 +748,8 @@ function SolarSystem() {
   )
 }
 
-function Galaxy() {
+function Galaxy({ language }: { language: 'en' | 'ru' }) {
+  const solarSystemName = language === 'ru' ? 'Солнечная система' : 'Solar System'
   const points = useMemo(() => {
     const count = 2600
     const positions = new Float32Array(count * 3)
@@ -780,9 +781,9 @@ function Galaxy() {
       <points geometry={geometry}>
         <pointsMaterial size={0.13} vertexColors transparent opacity={0.9} sizeAttenuation depthWrite={false} />
       </points>
-      <ObjectSphere item={{ ...catalogue.find((item) => item.id === 'sun')!, id: 'solar-location', name: 'Solar System', position: { x: 18, y: 0.2, z: 5 }, radiusVisual: 0.55, type: 'star' }} />
+      <ObjectSphere item={{ ...catalogue.find((item) => item.id === 'sun')!, id: 'solar-location', name: solarSystemName, position: { x: 18, y: 0.2, z: 5 }, radiusVisual: 0.55, type: 'star' }} />
       <Html position={[18, 1.1, 5]} center distanceFactor={20}>
-        <div className="galaxy-label"><span>☀</span> Solar System</div>
+        <div className="galaxy-label"><span>☀</span> {solarSystemName}</div>
       </Html>
       <mesh>
         <sphereGeometry args={[1.15, 24, 24]} />
@@ -793,7 +794,7 @@ function Galaxy() {
   )
 }
 
-export default function UniverseScene() {
+export default function UniverseScene({ language }: { language: 'en' | 'ru' }) {
   const mode = useUniverseStore((state) => state.mode)
 
   return (
@@ -810,7 +811,7 @@ export default function UniverseScene() {
         ? <Stars radius={104} depth={24} count={3000} factor={3.1} saturation={0.3} fade speed={0.05} />
         : <Stars radius={180} depth={90} count={mode === 'galaxy' ? 1300 : 4200} factor={3} saturation={0.45} fade speed={0.35} />}
       {mode === 'solar' && <SolarSystem />}
-      {mode === 'galaxy' && <Galaxy />}
+      {mode === 'galaxy' && <Galaxy language={language} />}
       {mode === 'earthSky' && <EarthSkyScene />}
       <CameraRig />
     </Canvas>

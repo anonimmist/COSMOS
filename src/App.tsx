@@ -4,24 +4,125 @@ import type { ObjectType, UniverseObject } from './types/object'
 import { useUniverseStore, type CameraPreset, type ViewMode } from './store/useUniverseStore'
 import { catalogue, constellationCatalog, constellationFeatures, constellationObjectId, type ConstellationFeature } from './data/constellationCatalog'
 
-const typeNames: Record<ObjectType, string> = {
-  star: 'Star',
-  planet: 'Planet',
-  moon: 'Moon',
-  dwarfPlanet: 'Dwarf planet',
-  constellation: 'Constellation',
-  spacecraft: 'Spacecraft',
-  asteroid: 'Asteroid',
-  comet: 'Comet',
+type Language = 'en' | 'ru'
+
+const translations = {
+  en: {
+    types: {
+      star: 'Star', planet: 'Planet', moon: 'Moon', dwarfPlanet: 'Dwarf planet',
+      constellation: 'Constellation', spacecraft: 'Spacecraft', asteroid: 'Asteroid', comet: 'Comet',
+    } satisfies Record<ObjectType, string>,
+    modes: { solar: 'Solar System', galaxy: 'Milky Way', earthSky: 'View from Earth' } satisfies Record<ViewMode, string>,
+    search: 'Search the cosmos',
+    searchObjects: 'Search objects',
+    noResults: 'No results found',
+    details: {
+      mass: 'Mass', radius: 'Radius / diameter', distanceFromSun: 'Distance from Sun',
+      distanceFromEarth: 'Distance from Earth', orbitalPeriod: 'Orbital period',
+      rotationPeriod: 'Rotation period', temperature: 'Temperature', discoveredYear: 'Discovery year',
+      data: 'Data', unavailable: 'No precise data available', facts: 'Interesting facts', sources: 'Sources',
+    },
+    close: 'Close',
+    filters: 'Filters',
+    show: 'Show',
+    closeFilters: 'Close filters',
+    viewingModes: 'Viewing modes',
+    resetCamera: 'Reset camera',
+    toggleOrbits: 'Toggle orbits',
+    toggleLabels: 'Toggle labels',
+    cameraMovement: 'Camera movement',
+    moveCamera: 'MOVE CAMERA',
+    moveUp: 'Move up',
+    moveLeft: 'Move left',
+    moveRight: 'Move right',
+    moveDown: 'Move down',
+    cameraViews: 'Camera views',
+    cameraPresets: { perspective: '3D View', top: 'Top', side: 'Side' } satisfies Record<CameraPreset, string>,
+    visualScale: 'Visual scale',
+    realistic: 'Realistic',
+    rotate: 'Rotate',
+    drag: 'drag',
+    pan: 'Pan',
+    panKeys: 'WASD / ←↑↓→',
+    touch: 'Touch',
+    touchControls: '1 finger: rotate · 2: zoom / pan',
+    cityPark: 'City park · Night sky',
+    constellationGuide: 'Constellation field guide',
+    openGuide: 'Open constellation guide',
+    collapseGuide: 'Collapse constellation guide',
+    open: 'Open',
+    hide: 'Hide',
+    skyNote: 'The sky shows unconnected stars for you to find. The notebook connects constellation patterns; a full sky sweep takes 15 minutes.',
+    findConstellation: 'Find a constellation',
+    allConstellations: 'All 88 constellations',
+    noConstellations: 'No constellations found',
+    starPattern: 'star pattern',
+    starLineGroups: 'Star-line groups',
+    mappedStarPositions: 'Mapped star positions',
+    dataSources: 'Data sources',
+    skyAccuracy: 'The star patterns use catalogue coordinates, but this panorama is not adjusted for a specific city, date, or local sky conditions.',
+    language: 'Language',
+  },
+  ru: {
+    types: {
+      star: 'Звезда', planet: 'Планета', moon: 'Спутник', dwarfPlanet: 'Карликовая планета',
+      constellation: 'Созвездие', spacecraft: 'Космический аппарат', asteroid: 'Астероид', comet: 'Комета',
+    } satisfies Record<ObjectType, string>,
+    modes: { solar: 'Солнечная система', galaxy: 'Млечный Путь', earthSky: 'Вид с Земли' } satisfies Record<ViewMode, string>,
+    search: 'Поиск по космосу',
+    searchObjects: 'Поиск объектов',
+    noResults: 'Ничего не найдено',
+    details: {
+      mass: 'Масса', radius: 'Радиус / диаметр', distanceFromSun: 'Расстояние от Солнца',
+      distanceFromEarth: 'Расстояние от Земли', orbitalPeriod: 'Орбитальный период',
+      rotationPeriod: 'Период вращения', temperature: 'Температура', discoveredYear: 'Год открытия',
+      data: 'Данные', unavailable: 'Точные данные недоступны', facts: 'Интересные факты', sources: 'Источники',
+    },
+    close: 'Закрыть',
+    filters: 'Фильтры',
+    show: 'Показывать',
+    closeFilters: 'Закрыть фильтры',
+    viewingModes: 'Режимы просмотра',
+    resetCamera: 'Сбросить камеру',
+    toggleOrbits: 'Переключить орбиты',
+    toggleLabels: 'Переключить подписи',
+    cameraMovement: 'Управление камерой',
+    moveCamera: 'ДВИЖЕНИЕ КАМЕРЫ',
+    moveUp: 'Вверх',
+    moveLeft: 'Влево',
+    moveRight: 'Вправо',
+    moveDown: 'Вниз',
+    cameraViews: 'Ракурсы камеры',
+    cameraPresets: { perspective: '3D-вид', top: 'Сверху', side: 'Сбоку' } satisfies Record<CameraPreset, string>,
+    visualScale: 'Наглядный масштаб',
+    realistic: 'Реальный',
+    rotate: 'Вращение',
+    drag: 'перетаскивание',
+    pan: 'Перемещение',
+    panKeys: 'WASD / ←↑↓→',
+    touch: 'Сенсорное управление',
+    touchControls: '1 палец: вращение · 2: зум / панорама',
+    cityPark: 'Городской парк · Ночное небо',
+    constellationGuide: 'Атлас созвездий',
+    openGuide: 'Открыть атлас созвездий',
+    collapseGuide: 'Свернуть атлас созвездий',
+    open: 'Открыть',
+    hide: 'Скрыть',
+    skyNote: 'На небе звёзды показаны без соединений — найдите созвездия сами. В блокноте показаны их схемы; полный обзор неба занимает 15 минут.',
+    findConstellation: 'Найти созвездие',
+    allConstellations: 'Все 88 созвездий',
+    noConstellations: 'Созвездия не найдены',
+    starPattern: 'схема звёзд',
+    starLineGroups: 'Группы линий звёзд',
+    mappedStarPositions: 'Положения звёзд на схеме',
+    dataSources: 'Источники данных',
+    skyAccuracy: 'Схемы звёзд основаны на каталожных координатах. Панорама не привязана к конкретному городу, дате или местным условиям наблюдения.',
+    language: 'Язык',
+  },
 }
 
-const modeNames: Record<ViewMode, string> = {
-  solar: 'Solar System',
-  galaxy: 'Milky Way',
-  earthSky: 'View from Earth',
-}
-
-function SearchBox() {
+function SearchBox({ language }: { language: Language }) {
+  const text = translations[language]
   const [open, setOpen] = useState(false)
   const searchQuery = useUniverseStore((state) => state.searchQuery)
   const setSearchQuery = useUniverseStore((state) => state.setSearchQuery)
@@ -49,17 +150,17 @@ function SearchBox() {
         value={searchQuery}
         onFocus={() => setOpen(true)}
         onChange={(event) => { setSearchQuery(event.target.value); setOpen(true) }}
-        placeholder="Search the cosmos"
-        aria-label="Search objects"
+        placeholder={text.search}
+        aria-label={text.searchObjects}
       />
       {open && searchQuery && (
         <div className="search-results">
           {matches.length ? matches.map((item) => (
             <button key={item.id} onClick={() => choose(item)}>
               <span className={`result-dot ${item.type}`} />
-              <span><strong>{item.name}</strong><small>{typeNames[item.type]}</small></span>
+              <span><strong>{item.name}</strong><small>{text.types[item.type]}</small></span>
             </button>
-          )) : <div className="no-results">No results found</div>}
+          )) : <div className="no-results">{text.noResults}</div>}
         </div>
       )}
     </div>
@@ -174,7 +275,8 @@ function ISSPreview() {
   )
 }
 
-function InfoPanel() {
+function InfoPanel({ language }: { language: Language }) {
+  const text = translations[language]
   const selectedId = useUniverseStore((state) => state.selectedId)
   const mode = useUniverseStore((state) => state.mode)
   const selectObject = useUniverseStore((state) => state.selectObject)
@@ -182,20 +284,20 @@ function InfoPanel() {
   if (!item || (mode === 'earthSky' && item.type === 'constellation')) return null
 
   const rows = [
-    ['Mass', item.mass],
-    ['Radius / diameter', item.radius],
-    ['Distance from Sun', item.distanceFromSun],
-    ['Distance from Earth', item.distanceFromEarth],
-    ['Orbital period', item.orbitalPeriod],
-    ['Rotation period', item.rotationPeriod],
-    ['Temperature', item.temperature],
-    ['Discovery year', item.discoveredYear],
+    [text.details.mass, item.mass],
+    [text.details.radius, item.radius],
+    [text.details.distanceFromSun, item.distanceFromSun],
+    [text.details.distanceFromEarth, item.distanceFromEarth],
+    [text.details.orbitalPeriod, item.orbitalPeriod],
+    [text.details.rotationPeriod, item.rotationPeriod],
+    [text.details.temperature, item.temperature],
+    [text.details.discoveredYear, item.discoveredYear],
   ].filter(([, value]) => value !== null)
 
   return (
     <aside className="info-panel">
-      <button className="close-panel" onClick={() => selectObject(null)} aria-label="Close">×</button>
-      <div className="object-kicker">{typeNames[item.type]}</div>
+      <button className="close-panel" onClick={() => selectObject(null)} aria-label={text.close}>×</button>
+      <div className="object-kicker">{text.types[item.type]}</div>
       <h2>{item.name}</h2>
       {item.imageUrl
         ? <img className="object-image" src={item.imageUrl} alt={item.name} />
@@ -213,23 +315,24 @@ function InfoPanel() {
         {rows.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
         ))}
-        {!rows.length && <div><dt>Data</dt><dd>No precise data available</dd></div>}
+        {!rows.length && <div><dt>{text.details.data}</dt><dd>{text.details.unavailable}</dd></div>}
       </dl>
       {item.facts.length > 0 && (
         <div className="facts">
-          <h3>Interesting facts</h3>
+          <h3>{text.details.facts}</h3>
           {item.facts.map((fact) => <p key={fact}>• {fact}</p>)}
         </div>
       )}
       <div className="sources">
-        <span>Sources</span>
+        <span>{text.details.sources}</span>
         {item.sources.map((source) => <p key={source}>{source}</p>)}
       </div>
     </aside>
   )
 }
 
-function ConstellationSketch({ feature }: { feature: ConstellationFeature }) {
+function ConstellationSketch({ feature, language }: { feature: ConstellationFeature; language: Language }) {
+  const text = translations[language]
   const coordinates = feature.segments.flat()
   const referenceRa = coordinates[0]?.[0] ?? 0
   const projected = coordinates.map(([ra, dec]) => {
@@ -254,7 +357,7 @@ function ConstellationSketch({ feature }: { feature: ConstellationFeature }) {
   feature.segments.flat().forEach((point) => uniqueStars.set(point.join(','), point))
 
   return (
-    <svg viewBox="0 0 200 100" role="img" aria-label={`${feature.name} star pattern`}>
+    <svg viewBox="0 0 200 100" role="img" aria-label={`${feature.name} ${text.starPattern}`}>
       <path d="M10 15h180M10 50h180M10 85h180M20 8v84M100 8v84M180 8v84" className="chart-grid" />
       {paths.map((path, index) => <path key={index} d={path} className="chart-lines" />)}
       {[...uniqueStars.values()].map((point) => {
@@ -265,7 +368,8 @@ function ConstellationSketch({ feature }: { feature: ConstellationFeature }) {
   )
 }
 
-function ConstellationNotebook() {
+function ConstellationNotebook({ language }: { language: Language }) {
+  const text = translations[language]
   const mode = useUniverseStore((state) => state.mode)
   const selectedId = useUniverseStore((state) => state.selectedId)
   const selectObject = useUniverseStore((state) => state.selectObject)
@@ -295,19 +399,19 @@ function ConstellationNotebook() {
   return (
     <aside className={`constellation-notebook ${collapsed ? 'collapsed' : ''}`}>
       <div className="notebook-heading">
-        <div className="object-kicker">City park · Night sky</div>
+        <div className="object-kicker">{text.cityPark}</div>
         <div className="notebook-title">
-          <h2>Constellation field guide</h2>
+          <h2>{text.constellationGuide}</h2>
           <button
             className="notebook-collapse"
             onClick={() => setCollapsed((value) => !value)}
-            aria-label={collapsed ? 'Open constellation guide' : 'Collapse constellation guide'}
+            aria-label={collapsed ? text.openGuide : text.collapseGuide}
             aria-expanded={!collapsed}
           >
-            {collapsed ? 'Open' : 'Hide'}
+            {collapsed ? text.open : text.hide}
           </button>
         </div>
-        <p>The sky shows unconnected stars for you to find. The notebook connects constellation patterns; a full sky sweep takes 15 minutes.</p>
+        <p>{text.skyNote}</p>
       </div>
       {!collapsed && (
         <>
@@ -315,10 +419,10 @@ function ConstellationNotebook() {
             className="notebook-search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Find a constellation"
-            aria-label="Find a constellation"
+            placeholder={text.findConstellation}
+            aria-label={text.findConstellation}
           />
-          <div className="constellation-list" aria-label="All 88 constellations">
+          <div className="constellation-list" aria-label={text.allConstellations}>
             {filtered.map((feature) => {
               const id = constellationObjectId(feature.id)
               return (
@@ -327,25 +431,25 @@ function ConstellationNotebook() {
                 </button>
               )
             })}
-            {!filtered.length && <div className="no-results">No constellations found</div>}
+            {!filtered.length && <div className="no-results">{text.noConstellations}</div>}
           </div>
           {selectedFeature && selectedObject && (
             <article className="constellation-entry">
               <div className="entry-abbreviation">{selectedFeature.officialName} · {selectedFeature.id}</div>
               <h3>{selectedFeature.name}</h3>
-              <div className="constellation-chart"><ConstellationSketch feature={selectedFeature} /></div>
+              <div className="constellation-chart"><ConstellationSketch feature={selectedFeature} language={language} /></div>
               <dl className="object-data">
-                <div><dt>Star-line groups</dt><dd>{selectedFeature.segments.length}</dd></div>
-                <div><dt>Mapped star positions</dt><dd>{starCount}</dd></div>
+                <div><dt>{text.starLineGroups}</dt><dd>{selectedFeature.segments.length}</dd></div>
+                <div><dt>{text.mappedStarPositions}</dt><dd>{starCount}</dd></div>
               </dl>
               <div className="facts">
                 {selectedObject.facts.map((fact) => <p key={fact}>• {fact}</p>)}
               </div>
               <div className="sources">
-                <span>Data sources</span>
+                <span>{text.dataSources}</span>
                 <p>IAU constellation list · D3-Celestial star-line data</p>
               </div>
-              <p className="sky-accuracy-note">The star patterns use catalogue coordinates, but this panorama is not adjusted for a specific city, date, or local sky conditions.</p>
+              <p className="sky-accuracy-note">{text.skyAccuracy}</p>
             </article>
           )}
         </>
@@ -355,6 +459,10 @@ function ConstellationNotebook() {
 }
 
 export default function App() {
+  const [language, setLanguage] = useState<Language>(() => {
+    const savedLanguage = window.localStorage.getItem('cosmos-language')
+    return savedLanguage === 'ru' ? 'ru' : 'en'
+  })
   const mode = useUniverseStore((state) => state.mode)
   const setMode = useUniverseStore((state) => state.setMode)
   const showOrbits = useUniverseStore((state) => state.showOrbits)
@@ -371,71 +479,92 @@ export default function App() {
   const panCamera = useUniverseStore((state) => state.panCamera)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const isEarthSky = mode === 'earthSky'
+  const text = translations[language]
+
+  useEffect(() => {
+    window.localStorage.setItem('cosmos-language', language)
+    document.documentElement.lang = language
+  }, [language])
 
   const filters: ObjectType[] = ['planet', 'moon', 'spacecraft', 'star', 'constellation', 'dwarfPlanet']
   const cameraPresets: { id: CameraPreset; label: string }[] = [
-    { id: 'perspective', label: '3D View' },
-    { id: 'top', label: 'Top' },
-    { id: 'side', label: 'Side' },
+    { id: 'perspective', label: text.cameraPresets.perspective },
+    { id: 'top', label: text.cameraPresets.top },
+    { id: 'side', label: text.cameraPresets.side },
   ]
 
   return (
     <main className="app-shell">
-      <UniverseScene />
+      <UniverseScene language={language} />
       <header className="topbar">
         <div className="brand"><span className="brand-mark">◉</span><div><strong>Cosmic</strong><small>ATLAS</small></div></div>
-        <SearchBox />
-        {!isEarthSky && (
-          <button className="filter-button" onClick={() => setFiltersOpen((value) => !value)} aria-label="Filters">
-            <svg viewBox="0 0 24 24"><path d="M3 5h18v2H3V5Zm3 6h12v2H6v-2Zm4 6h4v2h-4v-2Z"/></svg>
-            <span>Filters</span>
-            {activeFilters.length > 0 && <b>{activeFilters.length}</b>}
-          </button>
-        )}
+        <SearchBox language={language} />
+        <div className="topbar-actions">
+          {!isEarthSky && (
+            <button className="filter-button" onClick={() => setFiltersOpen((value) => !value)} aria-label={text.filters}>
+              <svg viewBox="0 0 24 24"><path d="M3 5h18v2H3V5Zm3 6h12v2H6v-2Zm4 6h4v2h-4v-2Z"/></svg>
+              <span>{text.filters}</span>
+              {activeFilters.length > 0 && <b>{activeFilters.length}</b>}
+            </button>
+          )}
+          <div className="language-switch" role="group" aria-label={text.language}>
+            {(['ru', 'en'] as const).map((option) => (
+              <button
+                key={option}
+                className={language === option ? 'active' : ''}
+                onClick={() => setLanguage(option)}
+                aria-pressed={language === option}
+                lang={option}
+              >
+                {option.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </div>
       </header>
 
-      <nav className="mode-nav" aria-label="Viewing modes">
-        {(Object.keys(modeNames) as ViewMode[]).map((modeKey) => (
+      <nav className="mode-nav" aria-label={text.viewingModes}>
+        {(Object.keys(text.modes) as ViewMode[]).map((modeKey) => (
           <button key={modeKey} className={mode === modeKey ? 'active' : ''} onClick={() => setMode(modeKey)}>
-            {modeNames[modeKey]}
+            {text.modes[modeKey]}
           </button>
         ))}
       </nav>
 
       {filtersOpen && !isEarthSky && (
         <div className="filter-panel">
-          <div className="filter-heading"><strong>Show</strong><button onClick={() => setFiltersOpen(false)} aria-label="Close filters">×</button></div>
+          <div className="filter-heading"><strong>{text.show}</strong><button onClick={() => setFiltersOpen(false)} aria-label={text.closeFilters}>×</button></div>
           {filters.map((type) => (
             <button key={type} className={activeFilters.includes(type) ? 'active' : ''} onClick={() => toggleFilter(type)}>
-              <span className={`filter-dot ${type}`} />{typeNames[type]}
+              <span className={`filter-dot ${type}`} />{text.types[type]}
             </button>
           ))}
         </div>
       )}
 
       {!isEarthSky && <div className="control-stack">
-        <button className="icon-button" onClick={resetCamera} title="Reset camera" aria-label="Reset camera">
+        <button className="icon-button" onClick={resetCamera} title={text.resetCamera} aria-label={text.resetCamera}>
           <svg viewBox="0 0 24 24"><path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-4.58 7H5.33A7 7 0 1 0 12 5Z"/></svg>
         </button>
-        <button className={`toggle-button ${showOrbits ? 'active' : ''}`} onClick={() => setShowOrbits(!showOrbits)} title="Toggle orbits" aria-label="Toggle orbits">
+        <button className={`toggle-button ${showOrbits ? 'active' : ''}`} onClick={() => setShowOrbits(!showOrbits)} title={text.toggleOrbits} aria-label={text.toggleOrbits}>
           <svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="5" fill="none" stroke="currentColor" strokeWidth="1.5"/><circle cx="12" cy="12" r="2"/></svg>
         </button>
-        <button className={`toggle-button ${showLabels ? 'active' : ''}`} onClick={() => setShowLabels(!showLabels)} title="Toggle labels" aria-label="Toggle labels">
+        <button className={`toggle-button ${showLabels ? 'active' : ''}`} onClick={() => setShowLabels(!showLabels)} title={text.toggleLabels} aria-label={text.toggleLabels}>
           <svg viewBox="0 0 24 24"><path d="M4 5h16v10H8l-4 4V5Zm3 4h10v2H7V9Zm0 4h7v2H7v-2Z"/></svg>
         </button>
       </div>}
 
-      {!isEarthSky && <div className="move-pad" aria-label="Camera movement">
-        <span>MOVE CAMERA</span>
+      {!isEarthSky && <div className="move-pad" aria-label={text.cameraMovement}>
+        <span>{text.moveCamera}</span>
         <div>
-          <button onClick={() => panCamera(0, 1)} aria-label="Move up">↑</button>
-          <button onClick={() => panCamera(-1, 0)} aria-label="Move left">←</button>
-          <button onClick={() => panCamera(1, 0)} aria-label="Move right">→</button>
-          <button onClick={() => panCamera(0, -1)} aria-label="Move down">↓</button>
+          <button onClick={() => panCamera(0, 1)} aria-label={text.moveUp}>↑</button>
+          <button onClick={() => panCamera(-1, 0)} aria-label={text.moveLeft}>←</button>
+          <button onClick={() => panCamera(1, 0)} aria-label={text.moveRight}>→</button>
+          <button onClick={() => panCamera(0, -1)} aria-label={text.moveDown}>↓</button>
         </div>
       </div>}
 
-      {!isEarthSky && <div className="camera-views" aria-label="Camera views">
+      {!isEarthSky && <div className="camera-views" aria-label={text.cameraViews}>
         {cameraPresets.map((preset) => (
           <button
             key={preset.id}
@@ -448,21 +577,21 @@ export default function App() {
       </div>}
 
       {!isEarthSky && <button className="scale-toggle" onClick={() => setRealisticScale(!realisticScale)}>
-        <span className={!realisticScale ? 'active' : ''}>Visual scale</span>
+        <span className={!realisticScale ? 'active' : ''}>{text.visualScale}</span>
         <i><b className={realisticScale ? 'right' : ''}/></i>
-        <span className={realisticScale ? 'active' : ''}>Realistic</span>
+        <span className={realisticScale ? 'active' : ''}>{text.realistic}</span>
       </button>}
 
       <div className="hint">
-        <span>Rotate <b>drag</b></span>
+        <span>{text.rotate} <b>{text.drag}</b></span>
         <i />
-        <span>Pan <b>WASD / ←↑↓→</b></span>
+        <span>{text.pan} <b>{text.panKeys}</b></span>
         <i />
-        <span>Touch <b>1 finger: rotate · 2: zoom / pan</b></span>
+        <span>{text.touch} <b>{text.touchControls}</b></span>
       </div>
 
-      <InfoPanel />
-      <ConstellationNotebook />
+      <InfoPanel language={language} />
+      <ConstellationNotebook language={language} />
     </main>
   )
 }
