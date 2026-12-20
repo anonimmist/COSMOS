@@ -100,10 +100,6 @@ button { color: inherit; }
 .scale-toggle i b { display: block; width: 12px; height: 12px; border-radius: 50%; background: #91aef1; transition: 180ms ease; }
 .scale-toggle i b.right { transform: translateX(16px); }
 
-.hint { position: absolute; z-index: 12; left: 50%; bottom: 22px; transform: translateX(-50%); height: 36px; border: 1px solid #ffffff10; border-radius: 18px; background: #090d1baa; display: flex; align-items: center; gap: 10px; padding: 0 14px; color: #7d899e; backdrop-filter: blur(12px); font-size: 10px; white-space: nowrap; }
-.hint b { color: #c7d4e8; font-weight: 600; }
-.hint i { width: 1px; height: 12px; background: #ffffff12; }
-
 .object-label { border: 1px solid #ffffff1a; border-radius: 12px; background: #090d1ee8; color: #edf4ff; padding: 5px 9px; font-size: 11px; white-space: nowrap; box-shadow: 0 8px 24px #0008; backdrop-filter: blur(8px); }
 .sky-constellation-label { border: 1px solid #a6d8ff55; border-radius: 12px; background: #071323d9; color: #e2f2ff; padding: 5px 9px; font-size: 11px; white-space: nowrap; box-shadow: 0 0 22px #71baff33; }
 .galaxy-label { display: flex; align-items: center; gap: 6px; color: #eff5ff; background: #090d1ecd; border: 1px solid #ffffff16; border-radius: 12px; padding: 7px 10px; white-space: nowrap; font-size: 11px; }
@@ -187,7 +183,6 @@ button { color: inherit; }
   .camera-views button { min-height: 34px; padding: 0 9px; font-size: 9px; }
   .scale-toggle { right: 12px; bottom: 12px; height: 36px; }
   .scale-toggle span { display: none; }
-  .hint { display: none; }
   .info-panel { left: 10px; right: 10px; width: auto; top: auto; bottom: 10px; max-height: 58%; border-radius: 18px; padding: 17px; }
   .object-illustration, .object-image { height: 110px; }
   .object-illustration span { width: 62px; height: 62px; }

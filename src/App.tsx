@@ -40,12 +40,6 @@ const translations = {
     cameraPresets: { perspective: '3D View', top: 'Top', side: 'Side' } satisfies Record<CameraPreset, string>,
     visualScale: 'Visual scale',
     realistic: 'Realistic',
-    rotate: 'Rotate',
-    drag: 'drag',
-    pan: 'Pan',
-    panKeys: 'WASD / ←↑↓→',
-    touch: 'Touch',
-    touchControls: '1 finger: rotate · 2: zoom / pan',
     cityPark: 'City park · Night sky',
     constellationGuide: 'Constellation field guide',
     openGuide: 'Open constellation guide',
@@ -96,12 +90,6 @@ const translations = {
     cameraPresets: { perspective: '3D-вид', top: 'Сверху', side: 'Сбоку' } satisfies Record<CameraPreset, string>,
     visualScale: 'Наглядный масштаб',
     realistic: 'Реальный',
-    rotate: 'Вращение',
-    drag: 'перетаскивание',
-    pan: 'Перемещение',
-    panKeys: 'WASD / ←↑↓→',
-    touch: 'Сенсорное управление',
-    touchControls: '1 палец: вращение · 2: зум / панорама',
     cityPark: 'Городской парк · Ночное небо',
     constellationGuide: 'Атлас созвездий',
     openGuide: 'Открыть атлас созвездий',
@@ -581,14 +569,6 @@ export default function App() {
         <i><b className={realisticScale ? 'right' : ''}/></i>
         <span className={realisticScale ? 'active' : ''}>{text.realistic}</span>
       </button>}
-
-      <div className="hint">
-        <span>{text.rotate} <b>{text.drag}</b></span>
-        <i />
-        <span>{text.pan} <b>{text.panKeys}</b></span>
-        <i />
-        <span>{text.touch} <b>{text.touchControls}</b></span>
-      </div>
 
       <InfoPanel language={language} />
       <ConstellationNotebook language={language} />
