@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { ObjectType } from '../types/object'
 
 export type ViewMode = 'solar' | 'galaxy' | 'earthSky'
-export type CameraPreset = 'perspective' | 'top' | 'side'
+export type CameraPreset = 'perspective' | 'top' | 'side' | 'front'
 
 interface UniverseState {
   mode: ViewMode
@@ -14,6 +14,7 @@ interface UniverseState {
   showLabels: boolean
   realisticScale: boolean
   cameraRequest: number
+  focusRequest: number
   cameraPreset: CameraPreset
   panRequest: { x: number; y: number }
   setMode: (mode: ViewMode) => void
@@ -25,6 +26,7 @@ interface UniverseState {
   setShowLabels: (value: boolean) => void
   setRealisticScale: (value: boolean) => void
   resetCamera: () => void
+  focusSelectedObject: () => void
   setCameraPreset: (preset: CameraPreset) => void
   panCamera: (x: number, y: number) => void
 }
@@ -39,6 +41,7 @@ export const useUniverseStore = create<UniverseState>((set) => ({
   showLabels: true,
   realisticScale: false,
   cameraRequest: 0,
+  focusRequest: 0,
   cameraPreset: 'perspective',
   panRequest: { x: 0, y: 0 },
   setMode: (mode) => set((state) => ({ mode, selectedId: null, cameraRequest: state.cameraRequest + 1 })),
@@ -58,6 +61,7 @@ export const useUniverseStore = create<UniverseState>((set) => ({
     cameraPreset: 'perspective',
     selectedId: null,
   })),
+  focusSelectedObject: () => set((state) => ({ focusRequest: state.focusRequest + 1 })),
   setCameraPreset: (cameraPreset) => set((state) => ({
     cameraPreset,
     cameraRequest: state.cameraRequest + 1,

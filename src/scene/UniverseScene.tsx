@@ -28,6 +28,7 @@ interface EarthTextures {
   map: THREE.CanvasTexture
   bump: THREE.CanvasTexture
   clouds: THREE.CanvasTexture
+  nightLights: THREE.CanvasTexture
 }
 
 let landPolygonsPromise: Promise<LandPolygon[]> | null = null
@@ -188,6 +189,32 @@ async function createEarthTextures(): Promise<EarthTextures> {
     cloudResult.context.stroke()
   }
 
+  const nightLightsResult = makeCanvas(width, height)
+  const cities: Array<[number, number, number, number]> = [
+    [-74, 41, 22, 0.82], [-118, 34, 24, 0.86], [-99, 19, 18, 0.72], [-46, -23, 18, 0.68],
+    [-0.1, 51.5, 23, 0.86], [2.35, 48.9, 15, 0.68], [31.2, 30, 20, 0.74], [28.9, 41, 18, 0.7],
+    [37.6, 55.8, 24, 0.78], [77.2, 28.6, 25, 0.84], [72.9, 19.1, 26, 0.8], [116.4, 39.9, 25, 0.88],
+    [121.5, 31.2, 23, 0.84], [139.7, 35.7, 28, 0.94], [127, 37.6, 18, 0.72], [103.8, 1.3, 18, 0.78],
+    [151.2, -33.9, 17, 0.72], [18.4, -33.9, 16, 0.68], [3.4, 6.5, 15, 0.64], [44.4, 33.3, 20, 0.72],
+    [120.9, 14.6, 18, 0.76], [100.5, 13.8, 17, 0.7], [126.9, 37.5, 15, 0.68], [13.4, 52.5, 15, 0.68],
+  ]
+  cities.forEach(([longitude, latitude, radius, intensity]) => {
+    const x = ((longitude + 180) / 360) * width
+    const y = ((90 - latitude) / 180) * height
+    const glow = nightLightsResult.context.createRadialGradient(x, y, 0, x, y, radius)
+    glow.addColorStop(0, `rgba(255, 190, 110, ${intensity})`)
+    glow.addColorStop(0.18, `rgba(255, 162, 76, ${intensity * 0.7})`)
+    glow.addColorStop(1, 'rgba(255, 143, 64, 0)')
+    nightLightsResult.context.fillStyle = glow
+    nightLightsResult.context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+    for (let point = 0; point < 18; point++) {
+      const offsetX = (Math.sin(point * 17.13 + longitude) * radius * 0.72)
+      const offsetY = (Math.cos(point * 7.79 + latitude) * radius * 0.48)
+      nightLightsResult.context.fillStyle = `rgba(255, 205, 143, ${intensity * (0.18 + (point % 4) * 0.08)})`
+      nightLightsResult.context.fillRect(x + offsetX, y + offsetY, 1.3, 1.3)
+    }
+  })
+
   const map = new THREE.CanvasTexture(surfaceCanvas)
   map.colorSpace = THREE.SRGBColorSpace
   map.wrapS = THREE.RepeatWrapping
@@ -199,7 +226,11 @@ async function createEarthTextures(): Promise<EarthTextures> {
   clouds.colorSpace = THREE.SRGBColorSpace
   clouds.wrapS = THREE.RepeatWrapping
   clouds.anisotropy = 4
-  return { map, bump, clouds }
+  const nightLights = new THREE.CanvasTexture(nightLightsResult.canvas)
+  nightLights.colorSpace = THREE.SRGBColorSpace
+  nightLights.wrapS = THREE.RepeatWrapping
+  nightLights.anisotropy = 4
+  return { map, bump, clouds, nightLights }
 }
 
 let sharedEarthTextures: Promise<EarthTextures> | null = null
@@ -233,6 +264,9 @@ const giantPlanetPalettes: Record<string, string[]> = {
 }
 
 const giantPlanetTextures: Record<string, THREE.CanvasTexture> = {}
+const rockyPlanetTextures: Record<string, THREE.CanvasTexture> = {}
+let saturnRingTexture: THREE.CanvasTexture | null = null
+let sunGlowTexture: THREE.CanvasTexture | null = null
 
 function createGiantPlanetTexture(id: string) {
   const { canvas, context } = makeCanvas(1024, 512)
@@ -310,6 +344,140 @@ function GiantPlanetMaterial({ id, selected }: { id: string; selected: boolean }
       metalness={0}
       emissive={planetColors[id]}
       emissiveIntensity={selected ? 0.1 : 0.025}
+    />
+  )
+}
+
+function createRockyPlanetTexture(id: string) {
+  const { canvas, context } = makeCanvas(1024, 512)
+  const mars = id === 'mars'
+  const base = context.createLinearGradient(0, 0, 0, canvas.height)
+  if (mars) {
+    base.addColorStop(0, '#9d4b35')
+    base.addColorStop(0.48, '#c16b49')
+    base.addColorStop(1, '#7b382e')
+  } else {
+    base.addColorStop(0, '#8a8378')
+    base.addColorStop(0.48, '#b0a493')
+    base.addColorStop(1, '#69635d')
+  }
+  context.fillStyle = base
+  context.fillRect(0, 0, canvas.width, canvas.height)
+
+  let seed = mars ? 211 : 419
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+
+  for (let patch = 0; patch < (mars ? 680 : 520); patch++) {
+    const x = random() * canvas.width
+    const y = random() * canvas.height
+    const width = 8 + random() * (mars ? 72 : 54)
+    const height = 3 + random() * 18
+    const shade = mars
+      ? random() > 0.5 ? 'rgba(74, 37, 31, ' : 'rgba(221, 143, 92, '
+      : random() > 0.5 ? 'rgba(43, 42, 42, ' : 'rgba(226, 216, 198, '
+    context.fillStyle = `${shade}${0.04 + random() * 0.12})`
+    context.beginPath()
+    context.ellipse(x, y, width, height, random() * Math.PI, 0, Math.PI * 2)
+    context.fill()
+  }
+
+  const craterCount = mars ? 190 : 720
+  for (let index = 0; index < craterCount; index++) {
+    const x = random() * canvas.width
+    const y = random() * canvas.height
+    const radius = 2 + Math.pow(random(), 2) * (mars ? 21 : 30)
+    const crater = context.createRadialGradient(x - radius * 0.28, y - radius * 0.28, radius * 0.12, x, y, radius)
+    crater.addColorStop(0, mars ? 'rgba(235, 159, 110, 0.42)' : 'rgba(207, 199, 186, 0.42)')
+    crater.addColorStop(0.72, mars ? 'rgba(127, 60, 44, 0.12)' : 'rgba(72, 69, 66, 0.12)')
+    crater.addColorStop(0.88, mars ? 'rgba(54, 29, 26, 0.48)' : 'rgba(42, 41, 40, 0.52)')
+    crater.addColorStop(1, mars ? 'rgba(219, 135, 92, 0.22)' : 'rgba(203, 194, 179, 0.25)')
+    context.fillStyle = crater
+    context.beginPath()
+    context.arc(x, y, radius, 0, Math.PI * 2)
+    context.fill()
+  }
+
+  if (mars) {
+    for (const [y, direction] of [[0, 1], [canvas.height, -1]] as const) {
+      const cap = context.createLinearGradient(0, y, 0, y + direction * 45)
+      cap.addColorStop(0, 'rgba(232, 228, 213, 0.98)')
+      cap.addColorStop(0.58, 'rgba(221, 223, 213, 0.9)')
+      cap.addColorStop(1, 'rgba(219, 223, 218, 0)')
+      context.fillStyle = cap
+      context.fillRect(0, y, canvas.width, direction * 45)
+    }
+    context.globalAlpha = 0.28
+    context.fillStyle = '#c5c8c0'
+    for (let index = 0; index < 12; index++) {
+      const x = random() * canvas.width
+      const y = index < 6 ? random() * 27 : canvas.height - random() * 27
+      context.beginPath()
+      context.ellipse(x, y, 8 + random() * 24, 2 + random() * 6, random(), 0, Math.PI * 2)
+      context.fill()
+    }
+    context.globalAlpha = 1
+  }
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = THREE.RepeatWrapping
+  texture.anisotropy = 4
+  return texture
+}
+
+function getRockyPlanetTexture(id: string) {
+  rockyPlanetTextures[id] ??= createRockyPlanetTexture(id)
+  return rockyPlanetTextures[id]
+}
+
+function getSaturnRingTexture() {
+  if (saturnRingTexture) return saturnRingTexture
+  const { canvas, context } = makeCanvas(8, 256)
+  const bands = [
+    [0, 18, '#7f705c', 0.38], [18, 30, '#c8b78f', 0.62], [30, 43, '#e0cfaa', 0.9],
+    [43, 50, '#65584a', 0.22], [50, 76, '#d6c5a0', 0.86], [76, 80, '#554b41', 0.18],
+    [80, 107, '#c9b792', 0.78], [107, 111, '#6d5f4e', 0.25], [111, 139, '#dfcfad', 0.88],
+    [139, 155, '#9f8c6b', 0.52], [155, 176, '#d7c7a5', 0.78], [176, 192, '#71624f', 0.3],
+    [192, 224, '#cbb995', 0.7], [224, 256, '#9a8768', 0.46],
+  ] as const
+  bands.forEach(([start, end, color, alpha]) => {
+    context.fillStyle = color
+    context.globalAlpha = alpha
+    context.fillRect(0, start, canvas.width, end - start)
+  })
+  context.globalAlpha = 1
+  saturnRingTexture = new THREE.CanvasTexture(canvas)
+  saturnRingTexture.colorSpace = THREE.SRGBColorSpace
+  return saturnRingTexture
+}
+
+function getSunGlowTexture() {
+  if (sunGlowTexture) return sunGlowTexture
+  const { canvas, context } = makeCanvas(256, 256)
+  const glow = context.createRadialGradient(128, 128, 9, 128, 128, 128)
+  glow.addColorStop(0, 'rgba(255, 246, 214, 0.72)')
+  glow.addColorStop(0.13, 'rgba(255, 190, 96, 0.38)')
+  glow.addColorStop(0.38, 'rgba(255, 130, 55, 0.13)')
+  glow.addColorStop(1, 'rgba(255, 92, 32, 0)')
+  context.fillStyle = glow
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  sunGlowTexture = new THREE.CanvasTexture(canvas)
+  sunGlowTexture.colorSpace = THREE.SRGBColorSpace
+  return sunGlowTexture
+}
+
+function RockyPlanetMaterial({ id }: { id: string }) {
+  const texture = useMemo(() => getRockyPlanetTexture(id), [id])
+  return (
+    <meshStandardMaterial
+      map={texture}
+      bumpMap={texture}
+      bumpScale={id === 'mars' ? 0.025 : 0.04}
+      roughness={0.97}
+      metalness={0}
     />
   )
 }
@@ -398,12 +566,46 @@ function EarthMaterial() {
       map={textures.map}
       emissive="#ffffff"
       emissiveMap={textures.map}
-      emissiveIntensity={0.5}
+      emissiveIntensity={0.12}
       bumpMap={textures.bump}
-      bumpScale={0.025}
-      roughness={0.92}
+      bumpScale={0.035}
+      roughness={0.96}
       metalness={0}
     />
+  )
+}
+
+function EarthCityLights({ radius }: { radius: number }) {
+  const mesh = useRef<THREE.Mesh>(null)
+  const textures = useEarthTextures()
+  useFrame((_, delta) => {
+    if (mesh.current) mesh.current.rotation.y += delta * 0.035
+  })
+  const sunDirection = useMemo(() => {
+    const sun = catalogue.find((item) => item.id === 'sun')!
+    const earth = catalogue.find((item) => item.id === 'earth')!
+    return new THREE.Vector3(
+      sun.position.x - earth.position.x,
+      sun.position.y - earth.position.y,
+      sun.position.z - earth.position.z,
+    ).normalize()
+  }, [])
+  if (!textures) return null
+  return (
+    <mesh ref={mesh} raycast={() => null}>
+      <sphereGeometry args={[radius, 64, 64]} />
+      <shaderMaterial
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        uniforms={{
+          uNightLights: { value: textures.nightLights },
+          uSunDirection: { value: sunDirection },
+        }}
+        vertexShader="varying vec2 vUv; varying vec3 vWorldNormal; void main() { vUv = uv; vWorldNormal = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+        fragmentShader="uniform sampler2D uNightLights; uniform vec3 uSunDirection; varying vec2 vUv; varying vec3 vWorldNormal; void main() { float daylight = dot(normalize(vWorldNormal), normalize(uSunDirection)); float night = 1.0 - smoothstep(-0.12, 0.2, daylight); vec4 lights = texture2D(uNightLights, vUv); float brightness = max(max(lights.r, lights.g), lights.b); gl_FragColor = vec4(lights.rgb * night * 1.4, brightness * night); }"
+      />
+    </mesh>
   )
 }
 
@@ -417,12 +619,12 @@ function EarthCloudLayer({ radius }: { radius: number }) {
   return (
     <mesh ref={mesh} raycast={() => null}>
       <sphereGeometry args={[radius, 64, 64]} />
-      <meshBasicMaterial map={textures.clouds} color="#eaf4ff" transparent opacity={0.5} depthWrite={false} />
+      <meshStandardMaterial map={textures.clouds} color="#eaf4ff" transparent opacity={0.42} roughness={1} depthWrite={false} />
     </mesh>
   )
 }
 
-function EarthAtmosphere({ radius }: { radius: number }) {
+function AtmosphereGlow({ radius, color, intensity = 1 }: { radius: number; color: string; intensity?: number }) {
   return (
     <mesh raycast={() => null}>
       <sphereGeometry args={[radius, 48, 48]} />
@@ -431,13 +633,57 @@ function EarthAtmosphere({ radius }: { radius: number }) {
         depthWrite={false}
         side={THREE.BackSide}
         blending={THREE.AdditiveBlending}
-        vertexShader="varying vec3 vNormal; void main() { vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
-        fragmentShader="varying vec3 vNormal; void main() { float glow = pow(max(0.0, 0.72 - dot(normalize(vNormal), vec3(0.0, 0.0, 1.0))), 3.0); gl_FragColor = vec4(0.18, 0.55, 1.0, glow * 0.75); }"
+        uniforms={{
+          uGlowColor: { value: new THREE.Color(color) },
+          uIntensity: { value: intensity },
+        }}
+        vertexShader="varying vec3 vNormalView; varying vec3 vViewPosition; void main() { vec4 viewPosition = modelViewMatrix * vec4(position, 1.0); vViewPosition = -viewPosition.xyz; vNormalView = normalize(normalMatrix * normal); gl_Position = projectionMatrix * viewPosition; }"
+        fragmentShader="uniform vec3 uGlowColor; uniform float uIntensity; varying vec3 vNormalView; varying vec3 vViewPosition; void main() { float rim = 1.0 - max(dot(normalize(vNormalView), normalize(vViewPosition)), 0.0); float glow = pow(rim, 2.8) * uIntensity; gl_FragColor = vec4(uGlowColor, glow); }"
       />
     </mesh>
   )
 }
 
+function SunCorona({ radius }: { radius: number }) {
+  return (
+    <sprite raycast={() => null} scale={[radius * 5.2, radius * 5.2, 1]}>
+      <spriteMaterial
+        map={getSunGlowTexture()}
+        transparent
+        blending={THREE.AdditiveBlending}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </sprite>
+  )
+}
+
+function SaturnRings({ radius }: { radius: number }) {
+  const texture = useMemo(getSaturnRingTexture, [])
+  const rings: Array<[number, number, string, number]> = [
+    [1.22, 1.42, '#c9b894', 0.68],
+    [1.48, 1.76, '#e3d2ad', 0.9],
+    [1.81, 2, '#c5b18a', 0.76],
+  ]
+  return (
+    <group rotation={[Math.PI / 2.35, 0, 0]}>
+      {rings.map(([inner, outer, color, opacity]) => (
+        <mesh key={inner} raycast={() => null}>
+          <ringGeometry args={[radius * inner, radius * outer, 128]} />
+          <meshStandardMaterial
+            map={texture}
+            color={color}
+            side={THREE.DoubleSide}
+            transparent
+            opacity={opacity}
+            roughness={0.92}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
+    </group>
+  )
+}
 function ISSModel() {
   return (
     <group>
@@ -480,12 +726,38 @@ function ISSModel() {
 }
 
 const ISS_ORBIT_ANGULAR_SPEED = 0.08
+const cameraCenters: Record<ViewMode, THREE.Vector3> = {
+  solar: new THREE.Vector3(12, 1, 0),
+  galaxy: new THREE.Vector3(),
+  earthSky: new THREE.Vector3(0, 0.5, -6),
+}
+const cameraOffsets: Record<ViewMode, Record<CameraPreset, THREE.Vector3>> = {
+  solar: {
+    perspective: new THREE.Vector3(16, 20, 32),
+    top: new THREE.Vector3(0, 48, 0.01),
+    side: new THREE.Vector3(44, 8, 0),
+    front: new THREE.Vector3(0, 10, 44),
+  },
+  galaxy: {
+    perspective: new THREE.Vector3(0, 32, 46),
+    top: new THREE.Vector3(0, 62, 0.01),
+    side: new THREE.Vector3(58, 9, 0),
+    front: new THREE.Vector3(0, 11, 58),
+  },
+  earthSky: {
+    perspective: new THREE.Vector3(0, 1.2, 6),
+    top: new THREE.Vector3(0, 22, 0.01),
+    side: new THREE.Vector3(20, 0, 0),
+    front: new THREE.Vector3(0, 1.2, 6),
+  },
+}
 
 function CameraRig() {
   const { camera } = useThree()
   const controls = useRef<any>(null)
   const selectedId = useUniverseStore((state) => state.selectedId)
   const cameraRequest = useUniverseStore((state) => state.cameraRequest)
+  const focusRequest = useUniverseStore((state) => state.focusRequest)
   const cameraPreset = useUniverseStore((state) => state.cameraPreset)
   const panRequest = useUniverseStore((state) => state.panRequest)
   const mode = useUniverseStore((state) => state.mode)
@@ -493,6 +765,7 @@ function CameraRig() {
   const destinationRef = useRef(new THREE.Vector3())
   const transitionActive = useRef(false)
   const lastCameraRequest = useRef(cameraRequest)
+  const lastFocusRequest = useRef(focusRequest)
   const lastSelectedId = useRef<string | null>(null)
   const lastPanRequest = useRef(panRequest)
   const pressedKeys = useRef(new Set<string>())
@@ -527,33 +800,12 @@ function CameraRig() {
   }, [])
 
   useFrame((_, delta) => {
-    const center = mode === 'solar'
-      ? new THREE.Vector3(12, 1, 0)
-      : mode === 'earthSky'
-        ? new THREE.Vector3(0, 0.5, -6)
-        : new THREE.Vector3()
-    const viewOffsets: Record<ViewMode, Record<CameraPreset, THREE.Vector3>> = {
-      solar: {
-        perspective: new THREE.Vector3(16, 20, 32),
-        top: new THREE.Vector3(0, 48, 0.01),
-        side: new THREE.Vector3(0, 8, 44),
-      },
-      galaxy: {
-        perspective: new THREE.Vector3(0, 32, 46),
-        top: new THREE.Vector3(0, 62, 0.01),
-        side: new THREE.Vector3(0, 9, 58),
-      },
-      earthSky: {
-        perspective: new THREE.Vector3(0, 1.2, 6),
-        top: new THREE.Vector3(0, 22, 0.01),
-        side: new THREE.Vector3(20, 0, 0),
-      },
-    }
+    const center = cameraCenters[mode]
 
     if (cameraRequest !== lastCameraRequest.current) {
       lastCameraRequest.current = cameraRequest
       targetRef.current.copy(center)
-      destinationRef.current.copy(center).add(viewOffsets[mode][cameraPreset])
+      destinationRef.current.copy(center).add(cameraOffsets[mode][cameraPreset])
       transitionActive.current = true
     }
 
@@ -564,8 +816,23 @@ function CameraRig() {
         targetRef.current.set(item.position.x, item.position.y, item.position.z)
         const distance = item.type === 'planet' ? 5.5 : item.type === 'moon' ? 3 : 3.5
         destinationRef.current.set(
-          targetRef.current.x + distance,
+          targetRef.current.x - distance,
           targetRef.current.y + distance * 0.42,
+          targetRef.current.z + distance,
+        )
+        transitionActive.current = true
+      }
+    }
+
+    if (focusRequest !== lastFocusRequest.current) {
+      lastFocusRequest.current = focusRequest
+      const item = catalogue.find((object) => object.id === selectedId)
+      if (item && mode !== 'earthSky') {
+        targetRef.current.set(item.position.x, item.position.y, item.position.z)
+        const distance = Math.max((item.radiusVisual ?? 0.25) * 4.5, 1.55)
+        destinationRef.current.set(
+          targetRef.current.x - distance,
+          targetRef.current.y + distance * 0.36,
           targetRef.current.z + distance,
         )
         transitionActive.current = true
@@ -629,6 +896,28 @@ function CameraRig() {
   )
 }
 
+function NebulaBackdrop() {
+  const material = useRef<THREE.ShaderMaterial>(null)
+  useFrame((_, delta) => {
+    if (material.current) material.current.uniforms.uTime.value += delta
+  })
+
+  return (
+    <mesh raycast={() => null} frustumCulled={false}>
+      <sphereGeometry args={[420, 48, 32]} />
+      <shaderMaterial
+        ref={material}
+        side={THREE.BackSide}
+        transparent
+        depthWrite={false}
+        uniforms={{ uTime: { value: 0 } }}
+        vertexShader="varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+        fragmentShader="uniform float uTime; varying vec2 vUv; void main() { float wave = 0.5 + 0.25 * sin(vUv.x * 18.0 + sin(vUv.y * 16.0 + uTime * 0.002) * 1.8) + 0.25 * sin(vUv.y * 37.0 - vUv.x * 7.0); float arm = exp(-pow((vUv.y - (0.48 + sin(vUv.x * 10.0) * 0.11)) * 4.2, 2.0)); float wisps = smoothstep(0.28, 0.72, wave) * arm; vec3 nebula = mix(vec3(0.13, 0.2, 0.42), vec3(0.37, 0.17, 0.42), smoothstep(0.48, 0.8, wave)); gl_FragColor = vec4(nebula, wisps * 0.22); }"
+      />
+    </mesh>
+  )
+}
+
 function OrbitRing({ radius, color = '#5e769b' }: { radius: number; color?: string }) {
   const points = useMemo(() => {
     const curve = new THREE.EllipseCurve(0, 0, radius, radius, 0, Math.PI * 2)
@@ -655,6 +944,7 @@ function ObjectSphere({ item, language }: { item: UniverseObject; language: Lang
       ? Math.max(baseRadius * 0.28, 0.12)
       : baseRadius
   const color = planetColors[item.id] ?? item.color ?? '#ffffff'
+  const highlight = selected || isHovered
 
   useFrame((state, delta) => {
     if (mesh.current) {
@@ -666,10 +956,23 @@ function ObjectSphere({ item, language }: { item: UniverseObject; language: Lang
 
   return (
     <group position={[item.position.x, item.position.y, item.position.z]}>
-      {selected && (
+      {highlight && (
         <mesh>
-          <sphereGeometry args={[radius * 1.55, 16, 16]} />
-          <meshBasicMaterial color="#82b6ff" transparent opacity={0.12} side={THREE.BackSide} />
+          <sphereGeometry args={[radius * (selected ? 1.55 : 1.34), 24, 20]} />
+          <meshBasicMaterial
+            color={item.type === 'star' ? '#ffd58c' : '#82b6ff'}
+            transparent
+            opacity={selected ? 0.16 : 0.09}
+            side={THREE.BackSide}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
+      {selected && (
+        <mesh rotation={[Math.PI / 2, 0, 0]} raycast={() => null}>
+          <ringGeometry args={[radius * 1.35, radius * 1.39, 64]} />
+          <meshBasicMaterial color="#9bceff" transparent opacity={0.72} side={THREE.DoubleSide} />
         </mesh>
       )}
       <mesh
@@ -685,6 +988,8 @@ function ObjectSphere({ item, language }: { item: UniverseObject; language: Lang
             ? <EarthMaterial />
             : item.id === 'moon'
               ? <MoonMaterial />
+                : item.id === 'mercury' || item.id === 'mars'
+                  ? <RockyPlanetMaterial id={item.id} />
               : ['jupiter', 'saturn', 'uranus', 'neptune'].includes(item.id)
                 ? <GiantPlanetMaterial id={item.id} selected={selected} />
             : item.type === 'spacecraft'
@@ -698,16 +1003,15 @@ function ObjectSphere({ item, language }: { item: UniverseObject; language: Lang
             />}
       </mesh>
       {item.id === 'earth' && <EarthCloudLayer radius={radius * 1.012} />}
-      {item.id === 'earth' && <EarthAtmosphere radius={radius * 1.12} />}
+      {item.id === 'earth' && <EarthCityLights radius={radius * 1.007} />}
+      {item.id === 'earth' && <AtmosphereGlow radius={radius * 1.1} color="#41a7ff" intensity={1.15} />}
+      {item.id === 'uranus' && <AtmosphereGlow radius={radius * 1.1} color="#76e2ef" intensity={0.85} />}
+      {item.id === 'neptune' && <AtmosphereGlow radius={radius * 1.11} color="#5795ff" intensity={1.1} />}
       {item.type === 'spacecraft' && <group scale={1.5}><ISSModel /></group>}
-      {item.id === 'saturn' && (
-        <mesh rotation={[Math.PI / 2.35, 0, 0]}>
-          <ringGeometry args={[radius * 1.25, radius * 2, 64]} />
-          <meshStandardMaterial color="#d9c18b" side={THREE.DoubleSide} transparent opacity={0.72} roughness={0.8} />
-        </mesh>
-      )}
+      {item.id === 'saturn' && <SaturnRings radius={radius} />}
+      {item.id === 'sun' && <SunCorona radius={radius} />}
       {item.type === 'star' && (
-        <pointLight color={item.color ?? '#ffffff'} intensity={item.id === 'sun' ? 4 : 0.12} distance={item.id === 'sun' ? 70 : 5} />
+        <pointLight color={item.color ?? '#ffffff'} intensity={item.id === 'sun' ? 12 : 0.12} distance={item.id === 'sun' ? 90 : 5} />
       )}
       {showLabels && ((!selected && isHovered) || (selected && item.type !== 'spacecraft')) && (
         <Html position={[0, radius + 0.55, 0]} center distanceFactor={18} style={{ pointerEvents: 'none' }}>
@@ -842,17 +1146,23 @@ export default function UniverseScene({
 
   return (
     <Canvas
-      dpr={[1, 1.7]}
+      dpr={[1, 1.5]}
       camera={{ position: mode === 'solar' ? [12, 18, 34] : mode === 'earthSky' ? [0, 1.7, 0] : [0, 24, 38], fov: 48, near: 0.1, far: 700 }}
       onPointerMissed={() => useUniverseStore.getState().selectObject(null)}
       gl={{ antialias: true, alpha: false }}
     >
       <color attach="background" args={['#030612']} />
       <fog attach="fog" args={mode === 'earthSky' ? ['#09111c', 35, 110] : ['#030612', 55, 150]} />
-      <ambientLight intensity={0.18} />
+      <ambientLight intensity={0.15} />
       {mode === 'earthSky'
         ? <Stars radius={104} depth={24} count={3000} factor={3.1} saturation={0.3} fade speed={0.05} />
         : <Stars radius={180} depth={90} count={mode === 'galaxy' ? 1300 : 4200} factor={3} saturation={0.45} fade speed={0.35} />}
+      {mode !== 'earthSky' && (
+        <>
+          <NebulaBackdrop />
+          <Stars radius={280} depth={120} count={1600} factor={1.7} saturation={0.16} fade speed={0.12} />
+        </>
+      )}
       {mode === 'solar' && <SolarSystem language={language} />}
       {mode === 'galaxy' && <Galaxy language={language} />}
       {mode === 'earthSky' && (

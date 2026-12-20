@@ -197,6 +197,7 @@ function InfoPanel({ language }: { language: Language }) {
   const selectedId = useUniverseStore((state) => state.selectedId)
   const mode = useUniverseStore((state) => state.mode)
   const selectObject = useUniverseStore((state) => state.selectObject)
+  const focusSelectedObject = useUniverseStore((state) => state.focusSelectedObject)
   const item = objectCatalogue.find((object) => object.id === selectedId)
   if (!item || (mode === 'earthSky' && item.type === 'constellation')) return null
   const localizedItem = localizeObject(item, language)
@@ -217,6 +218,11 @@ function InfoPanel({ language }: { language: Language }) {
       <button className="close-panel" onClick={() => selectObject(null)} aria-label={text.close}>×</button>
       <div className="object-kicker">{text.types[item.type]}</div>
       <h2>{localizedItem.name}</h2>
+      {mode !== 'earthSky' && (
+        <button className="focus-object-button" onClick={focusSelectedObject}>
+          <span aria-hidden="true">⌖</span>{text.focusObject}
+        </button>
+      )}
       {item.imageUrl
         ? <img className="object-image" src={item.imageUrl} alt={localizedItem.name} />
         : item.id === 'earth'
@@ -290,6 +296,7 @@ export default function App() {
     { id: 'perspective', label: text.cameraPresets.perspective },
     { id: 'top', label: text.cameraPresets.top },
     { id: 'side', label: text.cameraPresets.side },
+    { id: 'front', label: text.cameraPresets.front },
   ]
 
   return (

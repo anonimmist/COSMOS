@@ -21,13 +21,20 @@ function skyPoint([longitude, latitude]: number[], radius = SKY_RADIUS) {
 }
 
 function NightSky() {
+  const material = useRef<THREE.ShaderMaterial>(null)
+  useFrame((_, delta) => {
+    if (material.current) material.current.uniforms.uTime.value += delta * 0.08
+  })
+
   return (
     <mesh position={[0, EYE_HEIGHT, 0]} raycast={() => null}>
       <sphereGeometry args={[110, 40, 28]} />
       <shaderMaterial
+        ref={material}
         side={THREE.BackSide}
+        uniforms={{ uTime: { value: 0 } }}
         vertexShader="varying vec3 vDirection; void main() { vDirection = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
-        fragmentShader="varying vec3 vDirection; void main() { float glow = 1.0 - smoothstep(0.0, 0.72, max(vDirection.y, 0.0)); vec3 zenith = vec3(0.004, 0.009, 0.027); vec3 horizon = vec3(0.055, 0.078, 0.115); gl_FragColor = vec4(mix(zenith, horizon, glow), 1.0); }"
+        fragmentShader="uniform float uTime; varying vec3 vDirection; void main() { float glow = 1.0 - smoothstep(0.0, 0.72, max(vDirection.y, 0.0)); float dusk = exp(-abs(vDirection.y + 0.025) * 20.0); float city = exp(-abs(vDirection.y + 0.035) * 32.0) * (0.6 + 0.4 * sin(vDirection.x * 2.4 + 0.8)); vec3 zenith = vec3(0.004, 0.009, 0.027); vec3 horizon = vec3(0.055, 0.078, 0.115); vec3 sky = mix(zenith, horizon, glow); sky = mix(sky, vec3(0.2, 0.11, 0.12), dusk * 0.42); sky += vec3(0.075, 0.045, 0.028) * city; float cloudBand = 1.0 - smoothstep(0.035, 0.22, abs(vDirection.y - 0.13)); float cloudWave = sin(vDirection.x * 47.0 + sin(vDirection.z * 13.0) * 3.0 + uTime) * sin(vDirection.z * 38.0 - uTime * 0.62); float cloud = smoothstep(0.34, 0.78, cloudWave) * cloudBand * 0.12; sky = mix(sky, vec3(0.34, 0.39, 0.46), cloud); gl_FragColor = vec4(sky, 1.0); }"
       />
     </mesh>
   )
