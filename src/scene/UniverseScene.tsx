@@ -28,7 +28,6 @@ interface EarthTextures {
   map: THREE.CanvasTexture
   bump: THREE.CanvasTexture
   clouds: THREE.CanvasTexture
-  nightLights: THREE.CanvasTexture
 }
 
 let landPolygonsPromise: Promise<LandPolygon[]> | null = null
@@ -189,32 +188,6 @@ async function createEarthTextures(): Promise<EarthTextures> {
     cloudResult.context.stroke()
   }
 
-  const nightLightsResult = makeCanvas(width, height)
-  const cities: Array<[number, number, number, number]> = [
-    [-74, 41, 22, 0.82], [-118, 34, 24, 0.86], [-99, 19, 18, 0.72], [-46, -23, 18, 0.68],
-    [-0.1, 51.5, 23, 0.86], [2.35, 48.9, 15, 0.68], [31.2, 30, 20, 0.74], [28.9, 41, 18, 0.7],
-    [37.6, 55.8, 24, 0.78], [77.2, 28.6, 25, 0.84], [72.9, 19.1, 26, 0.8], [116.4, 39.9, 25, 0.88],
-    [121.5, 31.2, 23, 0.84], [139.7, 35.7, 28, 0.94], [127, 37.6, 18, 0.72], [103.8, 1.3, 18, 0.78],
-    [151.2, -33.9, 17, 0.72], [18.4, -33.9, 16, 0.68], [3.4, 6.5, 15, 0.64], [44.4, 33.3, 20, 0.72],
-    [120.9, 14.6, 18, 0.76], [100.5, 13.8, 17, 0.7], [126.9, 37.5, 15, 0.68], [13.4, 52.5, 15, 0.68],
-  ]
-  cities.forEach(([longitude, latitude, radius, intensity]) => {
-    const x = ((longitude + 180) / 360) * width
-    const y = ((90 - latitude) / 180) * height
-    const glow = nightLightsResult.context.createRadialGradient(x, y, 0, x, y, radius)
-    glow.addColorStop(0, `rgba(255, 190, 110, ${intensity})`)
-    glow.addColorStop(0.18, `rgba(255, 162, 76, ${intensity * 0.7})`)
-    glow.addColorStop(1, 'rgba(255, 143, 64, 0)')
-    nightLightsResult.context.fillStyle = glow
-    nightLightsResult.context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
-    for (let point = 0; point < 18; point++) {
-      const offsetX = (Math.sin(point * 17.13 + longitude) * radius * 0.72)
-      const offsetY = (Math.cos(point * 7.79 + latitude) * radius * 0.48)
-      nightLightsResult.context.fillStyle = `rgba(255, 205, 143, ${intensity * (0.18 + (point % 4) * 0.08)})`
-      nightLightsResult.context.fillRect(x + offsetX, y + offsetY, 1.3, 1.3)
-    }
-  })
-
   const map = new THREE.CanvasTexture(surfaceCanvas)
   map.colorSpace = THREE.SRGBColorSpace
   map.wrapS = THREE.RepeatWrapping
@@ -226,11 +199,7 @@ async function createEarthTextures(): Promise<EarthTextures> {
   clouds.colorSpace = THREE.SRGBColorSpace
   clouds.wrapS = THREE.RepeatWrapping
   clouds.anisotropy = 4
-  const nightLights = new THREE.CanvasTexture(nightLightsResult.canvas)
-  nightLights.colorSpace = THREE.SRGBColorSpace
-  nightLights.wrapS = THREE.RepeatWrapping
-  nightLights.anisotropy = 4
-  return { map, bump, clouds, nightLights }
+  return { map, bump, clouds }
 }
 
 let sharedEarthTextures: Promise<EarthTextures> | null = null
@@ -566,46 +535,12 @@ function EarthMaterial() {
       map={textures.map}
       emissive="#ffffff"
       emissiveMap={textures.map}
-      emissiveIntensity={0.12}
+      emissiveIntensity={0.5}
       bumpMap={textures.bump}
-      bumpScale={0.035}
-      roughness={0.96}
+      bumpScale={0.025}
+      roughness={0.92}
       metalness={0}
     />
-  )
-}
-
-function EarthCityLights({ radius }: { radius: number }) {
-  const mesh = useRef<THREE.Mesh>(null)
-  const textures = useEarthTextures()
-  useFrame((_, delta) => {
-    if (mesh.current) mesh.current.rotation.y += delta * 0.035
-  })
-  const sunDirection = useMemo(() => {
-    const sun = catalogue.find((item) => item.id === 'sun')!
-    const earth = catalogue.find((item) => item.id === 'earth')!
-    return new THREE.Vector3(
-      sun.position.x - earth.position.x,
-      sun.position.y - earth.position.y,
-      sun.position.z - earth.position.z,
-    ).normalize()
-  }, [])
-  if (!textures) return null
-  return (
-    <mesh ref={mesh} raycast={() => null}>
-      <sphereGeometry args={[radius, 64, 64]} />
-      <shaderMaterial
-        transparent
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-        uniforms={{
-          uNightLights: { value: textures.nightLights },
-          uSunDirection: { value: sunDirection },
-        }}
-        vertexShader="varying vec2 vUv; varying vec3 vWorldNormal; void main() { vUv = uv; vWorldNormal = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
-        fragmentShader="uniform sampler2D uNightLights; uniform vec3 uSunDirection; varying vec2 vUv; varying vec3 vWorldNormal; void main() { float daylight = dot(normalize(vWorldNormal), normalize(uSunDirection)); float night = 1.0 - smoothstep(-0.12, 0.2, daylight); vec4 lights = texture2D(uNightLights, vUv); float brightness = max(max(lights.r, lights.g), lights.b); gl_FragColor = vec4(lights.rgb * night * 1.4, brightness * night); }"
-      />
-    </mesh>
   )
 }
 
@@ -619,7 +554,23 @@ function EarthCloudLayer({ radius }: { radius: number }) {
   return (
     <mesh ref={mesh} raycast={() => null}>
       <sphereGeometry args={[radius, 64, 64]} />
-      <meshStandardMaterial map={textures.clouds} color="#eaf4ff" transparent opacity={0.42} roughness={1} depthWrite={false} />
+      <meshBasicMaterial map={textures.clouds} color="#eaf4ff" transparent opacity={0.5} depthWrite={false} />
+    </mesh>
+  )
+}
+
+function EarthAtmosphere({ radius }: { radius: number }) {
+  return (
+    <mesh raycast={() => null}>
+      <sphereGeometry args={[radius, 48, 48]} />
+      <shaderMaterial
+        transparent
+        depthWrite={false}
+        side={THREE.BackSide}
+        blending={THREE.AdditiveBlending}
+        vertexShader="varying vec3 vNormal; void main() { vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+        fragmentShader="varying vec3 vNormal; void main() { float glow = pow(max(0.0, 0.72 - dot(normalize(vNormal), vec3(0.0, 0.0, 1.0))), 3.0); gl_FragColor = vec4(0.18, 0.55, 1.0, glow * 0.75); }"
+      />
     </mesh>
   )
 }
@@ -1005,8 +956,7 @@ function ObjectSphere({ item, language }: { item: UniverseObject; language: Lang
             />}
       </mesh>
       {item.id === 'earth' && <EarthCloudLayer radius={radius * 1.012} />}
-      {item.id === 'earth' && <EarthCityLights radius={radius * 1.007} />}
-      {item.id === 'earth' && <AtmosphereGlow radius={radius * 1.1} color="#41a7ff" intensity={1.15} />}
+      {item.id === 'earth' && <EarthAtmosphere radius={radius * 1.12} />}
       {item.id === 'uranus' && <AtmosphereGlow radius={radius * 1.1} color="#76e2ef" intensity={0.85} />}
       {item.id === 'neptune' && <AtmosphereGlow radius={radius * 1.11} color="#5795ff" intensity={1.1} />}
       {item.type === 'spacecraft' && <group scale={1.5}><ISSModel /></group>}
