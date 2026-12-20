@@ -69,6 +69,10 @@ export const uiTranslations = {
     tutorialCamera: 'Drag to rotate, use the wheel to zoom, or use one finger to rotate and two to zoom or pan.',
     tutorialDismiss: 'Start exploring',
     tutorialClose: 'Close introduction',
+    sceneLoading: 'Loading the 3D universe…',
+    sceneErrorTitle: 'The 3D scene could not be loaded',
+    sceneErrorMessage: 'Reload the page to try loading the scene again.',
+    sceneReload: 'Reload page',
   },
   ru: {
     types: {
@@ -137,6 +141,10 @@ export const uiTranslations = {
     tutorialCamera: 'Перетаскивайте мышью для вращения, используйте колесо для приближения. На телефоне вращайте одним пальцем, масштабируйте или перемещайте двумя.',
     tutorialDismiss: 'Начать исследование',
     tutorialClose: 'Закрыть обучение',
+    sceneLoading: 'Загружаем 3D-вселенную…',
+    sceneErrorTitle: 'Не удалось загрузить 3D-сцену',
+    sceneErrorMessage: 'Перезагрузите страницу, чтобы повторить попытку.',
+    sceneReload: 'Перезагрузить страницу',
   },
 }
 

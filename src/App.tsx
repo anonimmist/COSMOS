@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import type { ErrorInfo, ReactNode } from 'react'
 import type { ObjectType, UniverseObject } from './types/object'
 import { useUniverseStore, type CameraPreset, type ViewMode } from './store/useUniverseStore'
 import { objectCatalogue } from './data/objectCatalog'
@@ -8,6 +9,31 @@ import { uiTranslations } from './data/uiTranslations'
 const translations = uiTranslations
 const LazyUniverseScene = lazy(() => import('./scene/UniverseScene'))
 const LazyConstellationNotebook = lazy(() => import('./components/ConstellationNotebook'))
+
+interface SceneErrorBoundaryProps {
+  children: ReactNode
+  fallback: ReactNode
+}
+
+interface SceneErrorBoundaryState {
+  hasError: boolean
+}
+
+class SceneErrorBoundary extends Component<SceneErrorBoundaryProps, SceneErrorBoundaryState> {
+  state: SceneErrorBoundaryState = { hasError: false }
+
+  static getDerivedStateFromError(): SceneErrorBoundaryState {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error('The universe scene failed to load or render.', error, errorInfo)
+  }
+
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children
+  }
+}
 
 function SearchBox({ language }: { language: Language }) {
   const text = translations[language]
@@ -301,13 +327,32 @@ export default function App() {
 
   return (
     <main className="app-shell">
-      <Suspense fallback={<div className="scene-loading" aria-hidden="true" />}>
-        <LazyUniverseScene
-          language={language}
-          skyRotationPaused={skyRotationPaused}
-          skyRotationSpeed={skyRotationSpeed}
-        />
-      </Suspense>
+      <SceneErrorBoundary
+        fallback={
+          <div className="scene-error" role="alert">
+            <section className="scene-error-card">
+              <h2>{text.sceneErrorTitle}</h2>
+              <p>{text.sceneErrorMessage}</p>
+              <button onClick={() => window.location.reload()}>{text.sceneReload}</button>
+            </section>
+          </div>
+        }
+      >
+        <Suspense
+          fallback={
+            <div className="scene-loading" role="status" aria-live="polite">
+              <span className="scene-loading-spinner" aria-hidden="true" />
+              <span>{text.sceneLoading}</span>
+            </div>
+          }
+        >
+          <LazyUniverseScene
+            language={language}
+            skyRotationPaused={skyRotationPaused}
+            skyRotationSpeed={skyRotationSpeed}
+          />
+        </Suspense>
+      </SceneErrorBoundary>
       <header className="topbar">
         <div className="brand"><span className="brand-mark">◉</span><div><strong>Cosmic</strong><small>ATLAS</small></div></div>
         <SearchBox language={language} />

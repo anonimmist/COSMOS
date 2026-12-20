@@ -174,6 +174,31 @@ button { color: inherit; }
 .sky-speed-control button.active { background: #263d60; color: #eff5ff; }
 .sky-sweep-note { display: block; margin: 0 0 8px; color: #8292aa; font-size: 9px; }
 
+.scene-loading {
+  position: absolute; z-index: 1; inset: 0; display: grid; align-content: center; justify-items: center;
+  gap: 14px; color: #aab8cf; font-size: 12px; text-align: center; pointer-events: none;
+  background: radial-gradient(ellipse at center, #101a2b 0, #030612 68%);
+}
+.scene-loading-spinner {
+  width: 34px; height: 34px; border: 2px solid #ffffff20; border-top-color: #91c7ff;
+  border-radius: 50%; animation: scene-spin 850ms linear infinite;
+}
+@keyframes scene-spin { to { transform: rotate(360deg); } }
+.scene-error {
+  position: absolute; z-index: 70; inset: 0; display: grid; place-items: center; padding: 18px;
+  background: #02040bd9; backdrop-filter: blur(8px);
+}
+.scene-error-card {
+  width: min(440px, 100%); border: 1px solid #9fc5ff30; border-radius: 20px;
+  background: linear-gradient(145deg, #111b2d, #070b16 76%); box-shadow: 0 26px 90px #000b; padding: 26px;
+}
+.scene-error-card h2 { margin: 0 0 10px; font-size: 19px; }
+.scene-error-card p { margin: 0; color: #a3b2c8; font-size: 12px; line-height: 1.6; }
+.scene-error-card button {
+  width: 100%; min-height: 40px; margin-top: 18px; border: 1px solid #8dbaff55; border-radius: 12px;
+  background: linear-gradient(90deg, #244a76, #172b4a); color: #edf5ff; font-weight: 700; cursor: pointer;
+}
+
 .tutorial-backdrop { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 18px; background: #02040bd9; backdrop-filter: blur(8px); }
 .tutorial-card { position: relative; width: min(520px, 100%); border: 1px solid #9fc5ff30; border-radius: 22px; background: linear-gradient(145deg, #111b2d, #070b16 76%); box-shadow: 0 26px 90px #000b; padding: 28px; }
 .tutorial-close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #ffffff0a; color: #a9bad1; font-size: 21px; cursor: pointer; }
