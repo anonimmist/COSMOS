@@ -965,8 +965,8 @@ function ObjectSphere({ item, language }: { item: UniverseObject; language: Lang
       {item.type === 'star' && (
         <pointLight
           color={item.color ?? '#ffffff'}
-          intensity={item.id === 'sun' ? 12 : 0.12}
-          distance={item.id === 'sun' ? 90 : 5}
+          intensity={item.id === 'sun' ? 4 : 0.12}
+          distance={item.id === 'sun' ? 70 : 5}
           castShadow={item.id === 'sun'}
           shadow-mapSize-width={512}
           shadow-mapSize-height={512}
@@ -1117,7 +1117,7 @@ export default function UniverseScene({
     >
       <color attach="background" args={['#030612']} />
       <fog attach="fog" args={mode === 'earthSky' ? ['#09111c', 35, 110] : ['#030612', 55, 150]} />
-      <ambientLight intensity={0.15} />
+      <ambientLight intensity={0.18} />
       {mode === 'earthSky'
         ? <Stars radius={104} depth={24} count={3000} factor={3.1} saturation={0.3} fade speed={0.05} />
         : <Stars radius={180} depth={90} count={mode === 'galaxy' ? 1300 : 4200} factor={3} saturation={0.45} fade speed={0.35} />}
